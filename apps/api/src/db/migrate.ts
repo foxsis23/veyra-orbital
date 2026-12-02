@@ -10,6 +10,8 @@ const MIGRATIONS_DIR =
   [path.resolve(HERE, "../../migrations"), path.resolve(HERE, "../migrations")].find((dir) =>
     existsSync(dir),
   ) ?? path.resolve(HERE, "../../migrations");
+// pg_advisory_lock is session-level: DATABASE_URL must be a direct/session-mode connection,
+// not a transaction-mode pooler (e.g. PgBouncer / Neon -pooler), or lock and unlock can hit different backends.
 const LOCK_KEY = 7_310_031;
 
 /** Applies pending .sql migrations (one transaction each). Returns applied filenames. */

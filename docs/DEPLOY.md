@@ -6,8 +6,8 @@ Stack: Neon (Postgres) -> Render (API, free) -> Vercel (web). Do the steps in th
 
 1. Sign up at https://neon.tech and click **Create project**.
 2. Name it `veyra-orbital`, pick a region close to Frankfurt (AWS Europe, Frankfurt), Postgres 16 or newer.
-3. On the project dashboard click **Connect**. Turn **Connection pooling ON** (the host contains `-pooler`).
-4. Copy the connection string. It looks like `postgresql://user:pass@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
+3. On the project dashboard click **Connect**. Turn **Connection pooling OFF** so you get the DIRECT connection string (the host must NOT contain `-pooler`). The migration step uses a session-level Postgres advisory lock, which is unreliable through Neon's PgBouncer pooler (transaction mode); the API keeps its own small `pg` pool, and traffic is tiny, so direct is fine.
+4. Copy the connection string. It looks like `postgresql://user:pass@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
    - Keep `sslmode=require`. `pg` accepts it and enables TLS. (pg 8 logs a harmless warning that `require` is treated as `verify-full`; Neon has publicly trusted certificates, so this works. You may write `sslmode=verify-full` to silence it.)
    - Do not commit this string anywhere.
 
@@ -19,7 +19,7 @@ Migrations (and the seed missions) are applied automatically on every API start.
 2. Sign up at https://render.com (GitHub login is easiest).
 3. **New +** -> **Blueprint** -> connect the GitHub repo -> branch to deploy -> **Connect**. Render reads `render.yaml` and proposes the `veyra-api` web service (free plan, Frankfurt).
 4. When prompted for env vars, set:
-   - `DATABASE_URL` = the Neon pooled string from step 1.
+   - `DATABASE_URL` = the Neon direct (non-pooler) string from step 1.
    - `CORS_ORIGIN` = `https://placeholder.invalid` for now (replaced in step 4).
    - `NODE_VERSION=24` and `TRUST_PROXY_HOPS=1` are already set by the blueprint.
 5. Click **Apply** / **Deploy**. Wait until the service shows **Live** (first build takes a few minutes).
@@ -38,6 +38,7 @@ Migrations (and the seed missions) are applied automatically on every API start.
    - **Build Command**: `pnpm build` (default)
    - **Output Directory**: `dist` (default)
    - **Install Command** (override): `cd ../.. && pnpm install --frozen-lockfile`
+   - **Node.js Version** (Settings -> General, after import): 22.x or 24.x.
 3. Environment Variables: `VITE_API_URL` = the Render URL from step 2 (no trailing slash), for Production (and Preview if you want).
 4. Click **Deploy**. Copy the production URL, e.g. `https://veyra-orbital.vercel.app`.
    `apps/web/vercel.json` already rewrites all paths to `index.html` for client-side routing.
