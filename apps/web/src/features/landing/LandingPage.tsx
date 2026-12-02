@@ -1,4 +1,5 @@
 import { Hero } from "./Hero";
+import { Journey } from "./Journey/Journey";
 
 /**
  * The landing page, top to bottom (spec 7.4). Later tasks append, in order:
@@ -8,8 +9,7 @@ export function LandingPage() {
   return (
     <>
       <Hero />
-      {/* Placeholder anchor target for "Explore the journey" until the Journey section lands. */}
-      <section id="journey" aria-label="The journey" className="min-h-[60svh]" />
+      <Journey />
     </>
   );
 }

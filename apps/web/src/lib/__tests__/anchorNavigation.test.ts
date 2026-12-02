@@ -79,6 +79,22 @@ describe("installAnchorNavigation", () => {
     expect(document.activeElement).not.toBe(target);
   });
 
+  it("offsets by the header padding, less the target's own scroll margin", () => {
+    const scroller: AnchorScroller = { scrollTo: vi.fn() };
+    uninstall = installAnchorNavigation(() => scroller);
+    document.documentElement.style.scrollPaddingTop = "72px";
+
+    click();
+    expect(scroller.scrollTo).toHaveBeenLastCalledWith(target, { offset: -72 });
+
+    // A full-bleed pinned section cancels the header padding to land flush.
+    target.style.scrollMarginTop = "-72px";
+    click();
+    expect(scroller.scrollTo).toHaveBeenLastCalledWith(target, { offset: 0 });
+
+    document.documentElement.style.scrollPaddingTop = "";
+  });
+
   it("ignores links to ids that do not exist", () => {
     const scroller: AnchorScroller = { scrollTo: vi.fn() };
     uninstall = installAnchorNavigation(() => scroller);

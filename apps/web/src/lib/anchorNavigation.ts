@@ -1,6 +1,6 @@
-/** The bit of a smooth scroller (Lenis) that in-page navigation needs. */
+/** The bit of a smooth scroller (Lenis) that in-page navigation needs: an element or a y position. */
 export interface AnchorScroller {
-  scrollTo(target: HTMLElement, options: { offset: number }): void;
+  scrollTo(target: HTMLElement | number, options: { offset: number }): void;
 }
 
 function isPlainPrimaryClick(event: MouseEvent): boolean {
@@ -33,10 +33,20 @@ function focusTarget(target: HTMLElement): void {
   target.focus({ preventScroll: true });
 }
 
-/** Native scroll-padding-top (the fixed header), so smooth and native scrolling land alike. */
-function headerOffset(): number {
-  const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-  return Number.isFinite(padding) ? -padding : 0;
+function pixels(value: string): number {
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Native scroll-padding-top (the fixed header) plus the target's own
+ * scroll-margin-top, so smooth and native scrolling land alike. A full-bleed
+ * target (the pinned journey) cancels the header padding with a negative margin.
+ */
+function scrollOffset(target: HTMLElement): number {
+  const padding = pixels(getComputedStyle(document.documentElement).scrollPaddingTop);
+  const margin = pixels(getComputedStyle(target).scrollMarginTop);
+  return -(padding + margin) || 0;
 }
 
 /**
@@ -55,7 +65,7 @@ export function installAnchorNavigation(getScroller: () => AnchorScroller | null
     const scroller = getScroller();
     if (scroller) {
       event.preventDefault();
-      scroller.scrollTo(match.target, { offset: headerOffset() });
+      scroller.scrollTo(match.target, { offset: scrollOffset(match.target) });
       if (location.hash !== match.hash) history.pushState(null, "", match.hash);
     }
     focusTarget(match.target);
