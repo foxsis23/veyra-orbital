@@ -20,10 +20,11 @@ import {
   earthVertexShader,
 } from "./shaders";
 import type { EarthTextureUrls } from "./textures";
+import { useDisposable } from "./useDisposable";
 import { useSyncedRef } from "./useSyncedRef";
 
 /** Warm sodium-lamp city lights, from the sunrise accent (--color-sunrise #e6c992). */
-const CITY_COLOR = new Color("#ffc985").multiplyScalar(2.2);
+const CITY_COLOR = new Color("#ffc985").multiplyScalar(1.7);
 const TWILIGHT_COLOR = new Color("#ffb27a");
 const RIM_COLOR = new Color("#6fa6ff").multiplyScalar(0.9);
 const EXPOSURE = 1.45;
@@ -69,6 +70,8 @@ export function Earth({
   useLayoutEffect(() => {
     const anisotropy = Math.min(8, maxAnisotropy);
     prepare(day, true, anisotropy);
+    // Night lights are an 8-bit sRGB-encoded image like the day map; decoding to linear
+    // also deepens the falloff around each city, which keeps the clusters crisp.
     prepare(night, true, anisotropy);
     prepare(clouds, false, anisotropy);
   }, [day, night, clouds, maxAnisotropy]);
@@ -111,6 +114,8 @@ export function Earth({
     [clouds, sunDirection],
   );
 
+  // Textures stay in useLoader's cache (instant remount); only their GPU copies are freed.
+  useDisposable(earthMaterial, cloudMaterial, day, night, clouds);
   const earthMaterialRef = useSyncedRef(earthMaterial);
   const cloudMaterialRef = useSyncedRef(cloudMaterial);
 

@@ -106,6 +106,8 @@ function ContextLossWatcher({ onContextLost }: { onContextLost?: () => void }) {
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
     if (!onContextLost) return;
+    // Deliberately no preventDefault(): we never try to restore the context. The
+    // caller unmounts the canvas and shows the poster for the rest of the visit.
     const handle = () => onContextLost();
     canvas.addEventListener("webglcontextlost", handle);
     return () => canvas.removeEventListener("webglcontextlost", handle);

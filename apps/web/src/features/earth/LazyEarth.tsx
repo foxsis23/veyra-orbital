@@ -20,6 +20,8 @@ const EarthScene = lazy(loadEarthScene);
 
 /** Start loading a little before the element scrolls into view. */
 const NEAR_VIEWPORT_MARGIN = "200px";
+/** Unmount (back to the poster) only once well clear of the viewport: 400px of hysteresis. */
+const EXIT_VIEWPORT_MARGIN = "600px";
 
 const FADE = "transition-opacity duration-(--duration-base) ease-out-quint";
 
@@ -53,10 +55,15 @@ class SceneErrorBoundary extends Component<BoundaryProps, { failed: boolean }> {
   }
 }
 
-/** Tracks whether the element is near the viewport and whether the tab is visible. */
-function useVisibility(target: React.RefObject<HTMLElement | null>, enabled: boolean) {
+/**
+ * Viewport tracking with hysteresis. `near` (within 200px) mounts the scene and
+ * drives `active`; the scene is only unmounted once the element is beyond the
+ * wider exit margin, so scrolling around the edge does not thrash WebGL contexts.
+ * Hero and Explorer sit far apart, so at most one canvas exists at a time.
+ */
+function useViewportPresence(target: React.RefObject<HTMLElement | null>, enabled: boolean) {
   const [near, setNear] = useState(false);
-  const [everNear, setEverNear] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === "undefined" || document.visibilityState !== "hidden",
   );
@@ -64,16 +71,26 @@ function useVisibility(target: React.RefObject<HTMLElement | null>, enabled: boo
   useEffect(() => {
     const element = target.current;
     if (!enabled || !element) return;
-    const observer = new IntersectionObserver(
+    const enter = new IntersectionObserver(
       (entries) => {
         const intersecting = entries.some((entry) => entry.isIntersecting);
         setNear(intersecting);
-        if (intersecting) setEverNear(true);
+        if (intersecting) setMounted(true);
       },
       { rootMargin: NEAR_VIEWPORT_MARGIN },
     );
-    observer.observe(element);
-    return () => observer.disconnect();
+    const exit = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) setMounted(false);
+      },
+      { rootMargin: EXIT_VIEWPORT_MARGIN },
+    );
+    enter.observe(element);
+    exit.observe(element);
+    return () => {
+      enter.disconnect();
+      exit.disconnect();
+    };
   }, [target, enabled]);
 
   useEffect(() => {
@@ -82,7 +99,7 @@ function useVisibility(target: React.RefObject<HTMLElement | null>, enabled: boo
     return () => document.removeEventListener("visibilitychange", onChange);
   }, []);
 
-  return { near, everNear, pageVisible };
+  return { near, mounted, pageVisible };
 }
 
 interface StageProps extends Omit<LazyEarthProps, "className"> {
@@ -122,7 +139,8 @@ function SceneStage({ preset, active, onFail, ...sceneProps }: StageProps) {
  * Earth for the hero and the Orbit Explorer. Paints the poster immediately; on
  * a capable device (no reduced motion, WebGL2, enough cores, no Save-Data) it
  * imports the R3F scene once the element is within 200px of the viewport and
- * crossfades to it. Any failure (chunk, textures, lost context) reverts to the
+ * crossfades to it, and unmounts it again (freeing the WebGL context) once the
+ * element is well out of view. Any failure (chunk, textures, lost context) reverts to the
  * poster. Offscreen or in a hidden tab the scene renders on demand only.
  */
 export function LazyEarth({ preset, className, ...sceneProps }: LazyEarthProps) {
@@ -133,8 +151,10 @@ export function LazyEarth({ preset, className, ...sceneProps }: LazyEarthProps) 
   const containerRef = useRef<HTMLDivElement>(null);
 
   const enabled = capable && !reducedMotion && !failed;
-  const { near, everNear, pageVisible } = useVisibility(containerRef, enabled);
-  const mountScene = enabled && everNear;
+  const { near, mounted, pageVisible } = useViewportPresence(containerRef, enabled);
+  // Remounting re-runs the poster-to-canvas crossfade. Unmounting happens offscreen
+  // (beyond the exit margin), so swapping back to the poster needs no fade.
+  const mountScene = enabled && mounted;
 
   const handleFail = useCallback((error: unknown) => {
     console.warn("Earth scene unavailable, showing the poster instead.", error);

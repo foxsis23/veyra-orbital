@@ -28,10 +28,15 @@ class ObserverStub {
   disconnect(): void {}
 }
 
-function enterViewport() {
+/** Report the same intersection state to every observer (enter and exit margins). */
+function setNearViewport(isIntersecting: boolean) {
   act(() => {
-    observerCallbacks.forEach((callback) => callback([{ isIntersecting: true }]));
+    observerCallbacks.forEach((callback) => callback([{ isIntersecting }]));
   });
+}
+
+function enterViewport() {
+  setNearViewport(true);
 }
 
 function stubReducedMotion(reduce: boolean) {
@@ -104,6 +109,20 @@ describe("LazyEarth", () => {
 
     expect(await screen.findByTestId("earth-scene")).toBeInTheDocument();
     expect(loadEarthScene).toHaveBeenCalledTimes(1);
+  });
+
+  it("unmounts the scene when it leaves the viewport and remounts when it returns", async () => {
+    const LazyEarth = await importLazyEarth();
+    const { container } = render(<LazyEarth preset="hero" />);
+    enterViewport();
+    expect(await screen.findByTestId("earth-scene")).toBeInTheDocument();
+
+    setNearViewport(false);
+    expect(screen.queryByTestId("earth-scene")).not.toBeInTheDocument();
+    expect(container.querySelector("img")).toHaveAttribute("src", "/images/earth-poster-hero.webp");
+
+    enterViewport();
+    expect(await screen.findByTestId("earth-scene")).toBeInTheDocument();
   });
 
   it("keeps the poster if the scene module fails to load", async () => {

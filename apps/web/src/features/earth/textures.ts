@@ -16,7 +16,8 @@ export interface EarthTextureUrls {
 export function earthTextureUrls(mobile: boolean): EarthTextureUrls {
   return {
     day: mobile ? "/textures/earth-day-2k.webp" : "/textures/earth-day-4k.webp",
-    night: "/textures/earth-night-2k.webp",
+    // Hero close-ups need 4k lights on desktop to read as city clusters, not smudges.
+    night: mobile ? "/textures/earth-night-2k.webp" : "/textures/earth-night-4k.webp",
     clouds: "/textures/earth-clouds-2k.webp",
   };
 }

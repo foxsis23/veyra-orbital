@@ -5,6 +5,7 @@ import { AdditiveBlending, Color, type Group, Matrix4, ShaderMaterial, Vector3 }
 import { EARTH_RADIUS } from "./geo";
 import { STATION_INCLINATION_RAD, type StationConfig } from "./presets";
 import { glowFragmentShader, glowVertexShader } from "./shaders";
+import { useDisposable } from "./useDisposable";
 import { useSyncedRef } from "./useSyncedRef";
 
 const HULL = { color: "#d8d2c8", metalness: 0.35, roughness: 0.45 } as const;
@@ -95,6 +96,7 @@ export function Station({ config, sunDirection, clockRef }: StationProps) {
     [],
   );
 
+  useDisposable(glintMaterial);
   const glintMaterialRef = useSyncedRef(glintMaterial);
 
   useFrame(() => {

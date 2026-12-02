@@ -11,6 +11,7 @@ import {
 } from "three";
 import { EARTH_RADIUS } from "./geo";
 import { atmosphereFragmentShader, atmosphereVertexShader } from "./shaders";
+import { useDisposable } from "./useDisposable";
 
 /** Shell radius: tall enough that the exponential glow has faded out at its edge. */
 const SHELL_RADIUS = EARTH_RADIUS * 1.12;
@@ -56,6 +57,7 @@ export function Atmosphere({ sunDirection, segments, intensity }: AtmosphereProp
       }),
     [sunDirection, intensity],
   );
+  useDisposable(material);
 
   return (
     <mesh material={material} renderOrder={2}>

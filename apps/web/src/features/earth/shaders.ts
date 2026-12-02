@@ -80,9 +80,12 @@ export const earthFragmentShader = /* glsl */ `
     day += vec3(1.0, 0.9, 0.76) * glint * ocean * shadow * smoothstep(0.0, 0.25, nDotL);
 
     // City lights fade in through dusk; clouds diffuse them.
-    float lights = texture2D(uNight, vUv).r;
+    // Threshold away the dim halo around each city so clusters stay crisp, and fade
+    // them towards the limb, where grazing angles would smear them into streaks.
+    float lights = smoothstep(0.06, 0.75, texture2D(uNight, vUv).r);
     float night = 1.0 - smoothstep(-0.2, 0.05, nDotL);
-    vec3 city = uCityColor * lights * night * (1.0 - 0.6 * smoothstep(0.2, 0.9, cloud));
+    float limbFade = smoothstep(0.04, 0.45, nDotV);
+    vec3 city = uCityColor * lights * night * limbFade * (1.0 - 0.6 * smoothstep(0.2, 0.9, cloud));
 
     // Atmospheric haze toward the limb on the lit side.
     float rim = pow(1.0 - nDotV, 3.0);

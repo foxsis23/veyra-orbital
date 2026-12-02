@@ -4,6 +4,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import { AdditiveBlending, Color, type Group, ShaderMaterial, Vector3 } from "three";
 import { EARTH_RADIUS, type Hotspot, latLonToVector3 } from "./geo";
 import { glowVertexShader, markerFragmentShader } from "./shaders";
+import { useDisposable } from "./useDisposable";
 import { useSyncedRef } from "./useSyncedRef";
 
 /** Markers float just above the cloud deck so clouds never hide them. */
@@ -66,6 +67,7 @@ export function Hotspots({ hotspots, onHotspot, clockRef }: HotspotsProps) {
     [],
   );
 
+  useDisposable(material);
   const materialRef = useSyncedRef(material);
   const markersRef = useRef(new Map<string, Group>());
 
