@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import EarthScene from "../../src/features/earth/EarthScene";
 import type { EarthPreset } from "../../src/features/earth/presets";
 import { StationCloseUp } from "./StationCloseUp";
+import { ViewFromOrbit } from "./ViewFromOrbit";
 
 declare global {
   interface Window {
@@ -52,7 +53,13 @@ const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      {params.get("scene") === "station" ? <StationCloseUp onReady={markReady} /> : <Capture />}
+      {params.get("scene") === "station" ? (
+        <StationCloseUp onReady={markReady} />
+      ) : params.get("scene") === "view" ? (
+        <ViewFromOrbit id={params.get("view") ?? "ocean"} onReady={markReady} />
+      ) : (
+        <Capture />
+      )}
     </StrictMode>,
   );
 }

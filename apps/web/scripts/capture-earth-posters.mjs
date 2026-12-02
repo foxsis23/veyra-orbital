@@ -45,17 +45,57 @@ const POSTERS = [
     t: 0,
     quality: 90,
   },
+  // The Station section: views from orbit (?scene=view&view=<id>), 4:5 cards.
+  ...["aurora", "sunrise", "ocean", "cities"].map((view) => ({
+    preset: "hero",
+    scene: "view",
+    view,
+    name: `station-view-${view}`,
+    width: 800,
+    height: 1000,
+    scale: 2,
+    t: 0,
+    quality: 82,
+  })),
+  // ...and the view from each cabin's window, framed to its card.
+  ...[
+    { view: "cabin-ascent", width: 800, height: 1000 },
+    { view: "cabin-orbit", width: 1600, height: 900 },
+    { view: "cabin-zenith", width: 1200, height: 1200 },
+  ].map(({ view, width, height }) => ({
+    preset: "hero",
+    scene: "view",
+    view,
+    name: `station-${view}`,
+    width,
+    height,
+    scale: 2,
+    t: 0,
+    quality: 84,
+  })),
 ];
 
 async function capture(
   browser,
-  { preset, scene = "", name = `earth-poster-${preset}`, width, height, t, quality, scale = 1 },
+  {
+    preset,
+    scene = "",
+    view = "",
+    name = `earth-poster-${preset}`,
+    width,
+    height,
+    t,
+    quality,
+    scale = 1,
+  },
 ) {
   const page = await browser.newPage({
     viewport: { width: width / scale, height: height / scale },
     deviceScaleFactor: 2 * scale,
   });
-  await page.goto(`${BASE_URL}/scripts/earth-capture/?preset=${preset}&t=${t}&scene=${scene}`);
+  await page.goto(
+    `${BASE_URL}/scripts/earth-capture/?preset=${preset}&t=${t}&scene=${scene}&view=${view}`,
+  );
   await page.waitForFunction(() => window.__earthReady === true, null, { timeout: 60_000 });
   const png = await page.screenshot();
   await page.close();
