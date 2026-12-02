@@ -1,0 +1,10 @@
+node_modules
+dist
+.env*
+!.env.example
+playwright-report
+test-results
+coverage
+.superpowers/
+.DS_Store
+*.log
