@@ -1,4 +1,5 @@
 import { FadeIn } from "../../../components/ui/FadeIn";
+import { useMediaQuery, WIDE_QUERY } from "../../../lib/useMediaQuery";
 import { STATION, type OrbitView } from "../content";
 
 const { views } = STATION;
@@ -37,13 +38,22 @@ function ViewCard({ view }: { view: OrbitView }) {
  * horizontal, snapping scroller that bleeds to the screen edges, with the
  * next card peeking in and a swipe hint as the affordance.
  */
+const TITLE_ID = "station-views-title";
+
 export function ViewsStrip() {
+  // Only a scroller below `lg`: there it is a focusable region keyboard users can scroll.
+  const wide = useMediaQuery(WIDE_QUERY);
+  const scroller = wide
+    ? {}
+    : ({ tabIndex: 0, role: "region", "aria-label": views.label } as const);
   return (
     <div>
       <div className="flex items-end justify-between gap-m">
         <div>
           <p className="eyebrow text-ink-muted">{views.label}</p>
-          <h3 className="display-type mt-xs text-step-4 text-ink">{views.title}</h3>
+          <h3 id={TITLE_ID} className="display-type mt-xs text-step-4 text-ink">
+            {views.title}
+          </h3>
         </div>
         <p aria-hidden="true" className="eyebrow flex items-center gap-xs text-ink-faint lg:hidden">
           {views.hint}
@@ -51,14 +61,12 @@ export function ViewsStrip() {
         </p>
       </div>
 
-      {/* Focusable so keyboard users can scroll it on phones; snap keeps cards whole. */}
+      {/* Snap keeps cards whole while swiping. */}
       <div
-        tabIndex={0}
-        role="region"
-        aria-label={`${views.label}, scrollable`}
+        {...scroller}
         className="-mx-gutter mt-m snap-x snap-mandatory scroll-px-gutter overflow-x-auto overscroll-x-contain px-gutter pb-xs [scrollbar-width:none] focus-visible:outline-offset-[-2px] lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden"
       >
-        <ul aria-label={views.label} className="flex gap-s lg:grid lg:grid-cols-4 lg:gap-m">
+        <ul aria-labelledby={TITLE_ID} className="flex gap-s lg:grid lg:grid-cols-4 lg:gap-m">
           {views.items.map((view, index) => (
             <li
               key={view.id}

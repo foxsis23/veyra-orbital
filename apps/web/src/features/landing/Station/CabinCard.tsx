@@ -1,6 +1,6 @@
 import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../lib/cn";
-import { formatPrice } from "../../reserve/format";
+import { formatPrice } from "../../../lib/format";
 import { STATION, type Cabin } from "../content";
 import { WindowFrame } from "./WindowFrame";
 

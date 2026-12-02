@@ -2,7 +2,8 @@ import type { MissionDTO } from "@veyra/shared";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import type { FlowState } from "./flowReducer";
-import { formatDate, formatPrice, nightsBetween } from "./format";
+import { formatPrice } from "../../lib/format";
+import { formatDate, nightsBetween } from "./format";
 
 interface SummaryProps {
   state: FlowState;

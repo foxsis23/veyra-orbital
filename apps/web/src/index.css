@@ -149,6 +149,13 @@
     animation: station-swipe-cue 2400ms var(--ease-in-out-quart) 1s infinite both;
   }
 
+  /* Reduced motion: the arrow simply rests (the global 1ms clamp would still play one frame). */
+  @media (prefers-reduced-motion: reduce) {
+    .station-swipe-cue {
+      animation: none;
+    }
+  }
+
   /* The Earth render sits on black: keep the globe and its thin atmosphere, drop the square. */
   .journey-earth {
     mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 39.8%);

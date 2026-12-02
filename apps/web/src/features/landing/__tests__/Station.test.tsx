@@ -6,11 +6,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STATION } from "../content";
 import { Station } from "../Station/Station";
 
-function stubMedia({ reduce = false, hover = false }: { reduce?: boolean; hover?: boolean }) {
+interface MediaState {
+  reduce?: boolean;
+  hover?: boolean;
+  /** Viewport at or above Tailwind's `lg` (1024px). */
+  wide?: boolean;
+}
+
+function stubMedia({ reduce = false, hover = false, wide = false }: MediaState) {
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: (reduce && query.includes("reduce")) || (hover && query.includes("hover")),
+      matches:
+        (reduce && query.includes("reduce")) ||
+        (hover && query.includes("hover")) ||
+        (wide && query.includes("min-width: 1024px")),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),
@@ -98,10 +108,13 @@ describe("Station", () => {
     }
   });
 
+  function viewsList() {
+    return within(section()).getByRole("list", { name: STATION.views.title });
+  }
+
   it("renders the views as lazy images with explicit dimensions and alt text", () => {
     renderStation();
-    const strip = within(section()).getByRole("list", { name: STATION.views.label });
-    const images = within(strip).getAllByRole("img");
+    const images = within(viewsList()).getAllByRole("img");
     expect(images).toHaveLength(STATION.views.items.length);
     images.forEach((image, index) => {
       const view = STATION.views.items[index]!;
@@ -113,10 +126,21 @@ describe("Station", () => {
     });
   });
 
-  it("makes the views strip a focusable scroll region for keyboard users", () => {
+  it("makes the views strip a focusable scroll region below lg", () => {
+    stubMedia({ wide: false });
     renderStation();
-    const strip = within(section()).getByRole("list", { name: STATION.views.label });
-    expect(strip.closest("[tabindex='0']")).not.toBeNull();
+    const scroller = within(section()).getByRole("region", { name: STATION.views.label });
+    expect(scroller).toHaveAttribute("tabindex", "0");
+    expect(scroller).toContainElement(viewsList());
+  });
+
+  it("drops the scroll region and its tab stop from lg up, where nothing scrolls", () => {
+    stubMedia({ wide: true });
+    renderStation();
+    expect(
+      within(section()).queryByRole("region", { name: STATION.views.label }),
+    ).not.toBeInTheDocument();
+    expect(viewsList().closest("[tabindex]")).toBeNull();
   });
 });
 
@@ -159,24 +183,29 @@ describe("Station experiences", () => {
     });
   });
 
-  it("opens on hover where the pointer can hover", () => {
+  it("a single click opens a row and it stays open", () => {
+    vi.useFakeTimers();
+    stubMedia({ hover: true });
+    renderStation();
+    const [, second] = STATION.experiences.items;
+    const button = experienceButton(second!.title);
+    // A mouse user rests on the row before clicking it: the click must open, not close.
+    fireEvent.pointerEnter(button, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(500));
+    fireEvent.click(button);
+    fireEvent.pointerLeave(button, { pointerType: "mouse" });
+    act(() => vi.runAllTimers());
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(second!.description)).toBeInTheDocument();
+  });
+
+  it("does not expand on hover alone", () => {
     vi.useFakeTimers();
     stubMedia({ hover: true });
     renderStation();
     const [, second] = STATION.experiences.items;
     const button = experienceButton(second!.title);
     fireEvent.pointerEnter(button, { pointerType: "mouse" });
-    act(() => vi.runAllTimers());
-    expect(button).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("does not open on touch hover", () => {
-    vi.useFakeTimers();
-    stubMedia({ hover: true });
-    renderStation();
-    const [, second] = STATION.experiences.items;
-    const button = experienceButton(second!.title);
-    fireEvent.pointerEnter(button, { pointerType: "touch" });
     act(() => vi.runAllTimers());
     expect(button).toHaveAttribute("aria-expanded", "false");
   });

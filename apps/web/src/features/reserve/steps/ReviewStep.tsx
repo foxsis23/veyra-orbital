@@ -2,7 +2,8 @@ import type { CabinSlug, Contact, Guest, MissionDTO } from "@veyra/shared";
 import type { ReactNode } from "react";
 import { countryName } from "../details/countries";
 import type { Step } from "../flowReducer";
-import { formatDate, formatPrice, nightsBetween } from "../format";
+import { formatPrice } from "../../../lib/format";
+import { formatDate, nightsBetween } from "../format";
 import { StepHeading } from "../StepHeading";
 
 const HEADING_ID = "reserve-step-review";

@@ -145,7 +145,7 @@ export const STATION: StationContent = {
         src: "/images/station-cabin-ascent.webp",
         width: 800,
         height: 1000,
-        alt: "Late sunlight glinting off the Atlantic near the Cape Verde islands, the blue limb of the Earth above.",
+        alt: "A soft sheen of late sunlight on the Atlantic near the Cape Verde islands, the blue limb of the Earth above.",
       },
     },
     {
@@ -185,7 +185,7 @@ export const STATION: StationContent = {
         src: "/images/station-cabin-zenith.webp",
         width: 1200,
         height: 1200,
-        alt: "The Himalaya and the Tibetan Plateau under scattered cloud, seen from above northern India.",
+        alt: "The Tibetan Plateau ringed by the snow line of the Himalaya, India and the Bay of Bengal below, the curve of the Earth beyond.",
       },
     },
   ],

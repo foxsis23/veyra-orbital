@@ -90,14 +90,16 @@ const OPENINGS: Record<CabinWindow, (w: number, h: number) => Opening> = {
  */
 export function WindowFrame({ kind, width, height }: WindowFrameProps) {
   const { glass, details } = OPENINGS[kind](width, height);
-  const wall = `M0 0 H${width} V${height} H0 Z ${glass}`;
+  // The wall overshoots the frame a little, so no sliver of the still shows at a sub-pixel edge.
+  const bleed = Math.max(width, height) * 0.01;
+  const wall = `M${-bleed} ${-bleed} H${width + bleed} V${height + bleed} H${-bleed} Z ${glass}`;
   return (
     <svg
       aria-hidden="true"
       focusable="false"
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
     >
       <path d={wall} fill={WALL} fillRule="evenodd" />
       <path

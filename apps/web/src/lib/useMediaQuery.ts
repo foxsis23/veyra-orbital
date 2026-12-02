@@ -22,3 +22,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** Tailwind's `md` breakpoint: from here up the journey pins (spec 7.4). */
 export const DESKTOP_QUERY = "(min-width: 768px)";
+
+/** Tailwind's `lg` breakpoint: wide layouts (e.g. the station views as a row of four). */
+export const WIDE_QUERY = "(min-width: 1024px)";

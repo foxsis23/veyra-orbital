@@ -18,5 +18,5 @@ export function Journey() {
   if (desktop && !reducedMotion && !unavailable) {
     return <JourneyPinned onUnavailable={markUnavailable} />;
   }
-  return <JourneyStacked reducedMotion={reducedMotion} />;
+  return <JourneyStacked />;
 }

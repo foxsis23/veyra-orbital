@@ -1,31 +1,8 @@
-import { m } from "motion/react";
-import type { ReactNode } from "react";
-import { DURATION, EASE_OUT_QUINT } from "../../../lib/motion";
+import { FadeIn } from "../../../components/ui/FadeIn";
 import { ChapterArt } from "./art/ChapterArt";
 import { ChapterText } from "./Chapter";
 import { CHAPTERS, chapterTitleId, JOURNEY, type Chapter } from "./chapters";
 import { JourneyHeading } from "./JourneyHeading";
-
-interface FadeInProps {
-  /** Under reduced motion the content is simply there: no fade, no transform. */
-  still: boolean;
-  children: ReactNode;
-}
-
-/** Each chapter fades in (and rises a touch) the first time it enters the viewport. */
-function FadeIn({ still, children }: FadeInProps) {
-  if (still) return <div>{children}</div>;
-  return (
-    <m.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: DURATION.slow, ease: EASE_OUT_QUINT }}
-    >
-      {children}
-    </m.div>
-  );
-}
 
 function StackedChapter({ chapter }: { chapter: Chapter }) {
   return (
@@ -54,7 +31,7 @@ function StackedChapter({ chapter }: { chapter: Chapter }) {
  * Below 768px, or with reduced motion: the chapters as ordinary sections,
  * each with its visual. No pin, no scrub.
  */
-export function JourneyStacked({ reducedMotion }: { reducedMotion: boolean }) {
+export function JourneyStacked() {
   return (
     <section
       id="journey"
@@ -70,7 +47,7 @@ export function JourneyStacked({ reducedMotion }: { reducedMotion: boolean }) {
         <ol className="mt-xl flex flex-col gap-2xl md:mt-2xl md:gap-3xl">
           {CHAPTERS.map((chapter) => (
             <li key={chapter.id}>
-              <FadeIn still={reducedMotion}>
+              <FadeIn amount={0.25}>
                 <StackedChapter chapter={chapter} />
               </FadeIn>
             </li>

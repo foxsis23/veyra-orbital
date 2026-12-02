@@ -1,5 +1,5 @@
 import { LOW_AVAILABILITY } from "./flowReducer";
-import { formatPrice } from "./format";
+import { formatPrice } from "../../lib/format";
 
 interface AvailabilityProps {
   remaining: number;

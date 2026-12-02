@@ -1,15 +1,9 @@
 import { AnimatePresence, m } from "motion/react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useState } from "react";
 import { DURATION, EASE_OUT_QUINT, useReducedMotion } from "../../../lib/motion";
-import { useMediaQuery } from "../../../lib/useMediaQuery";
 import { STATION, type Experience } from "../content";
 
 const { experiences } = STATION;
-
-/** Devices with a real hover: there, resting on a row opens it. */
-const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
-/** Hover intent: passing over a row on the way somewhere else does not open it. */
-const HOVER_DELAY_MS = 140;
 
 function rowIds(item: Experience) {
   return { button: `experience-${item.id}`, panel: `experience-${item.id}-panel` };
@@ -23,10 +17,13 @@ function Numeral({ index }: { index: number }) {
   );
 }
 
-/** Plus that turns into a minus: the vertical bar folds away when open. */
+/** Plus that turns into a minus: the vertical bar folds away when open; a quarter turn on hover. */
 function ToggleIcon({ open }: { open: boolean }) {
   return (
-    <span aria-hidden="true" className="relative ml-auto block size-4 shrink-0 self-center">
+    <span
+      aria-hidden="true"
+      className="relative ml-auto block size-4 shrink-0 self-center transition-transform duration-(--duration-quick) ease-out-expo group-hover:rotate-90 group-aria-expanded:group-hover:rotate-0 motion-reduce:transition-none"
+    >
       <span className="absolute inset-x-0 top-1/2 h-px bg-current" />
       <span
         className={`absolute inset-y-0 left-1/2 w-px bg-current transition-transform duration-(--duration-feedback) ease-out-quint ${open ? "scale-y-0" : "scale-y-100"}`}
@@ -71,11 +68,9 @@ interface RowProps {
   open: boolean;
   still: boolean;
   onToggle: () => void;
-  onHover: (event: PointerEvent) => void;
-  onHoverEnd: () => void;
 }
 
-function ExperienceRow({ item, index, open, still, onToggle, onHover, onHoverEnd }: RowProps) {
+function ExperienceRow({ item, index, open, still, onToggle }: RowProps) {
   const ids = rowIds(item);
   return (
     <li className="border-t border-line last:border-b">
@@ -86,12 +81,13 @@ function ExperienceRow({ item, index, open, still, onToggle, onHover, onHoverEnd
           aria-expanded={open}
           aria-controls={ids.panel}
           onClick={onToggle}
-          onPointerEnter={onHover}
-          onPointerLeave={onHoverEnd}
-          className={`flex w-full items-baseline gap-xs py-s text-left transition-colors duration-(--duration-feedback) hover:text-ink md:py-m ${open ? "text-ink" : "text-ink-muted"}`}
+          className={`group flex w-full items-baseline gap-xs py-s text-left transition-colors duration-(--duration-feedback) hover:text-ink md:py-m ${open ? "text-ink" : "text-ink-muted"}`}
         >
           <Numeral index={index} />
-          <span className="display-type text-step-3">{item.title}</span>
+          {/* Hover only hints (title eases right, plus turns); it never opens the row. */}
+          <span className="display-type text-step-3 transition-transform duration-(--duration-quick) ease-out-expo group-hover:translate-x-2 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
+            {item.title}
+          </span>
           <ToggleIcon open={open} />
         </button>
       </h4>
@@ -107,18 +103,13 @@ function ExperienceRow({ item, index, open, still, onToggle, onHover, onHoverEnd
 }
 
 /**
- * Numbered experiences; each row is a disclosure button. Tap or click
- * toggles; on devices that hover, resting on a row opens it. One row at a
- * time, so the list never grows into a wall of text.
+ * Numbered experiences; each row is a disclosure button. Click, tap or
+ * Enter/Space toggles it. Hover only hints. One row open at a time, so the
+ * list never grows into a wall of text.
  */
 export function ExperienceList() {
   const [openId, setOpenId] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
-  const canHover = useMediaQuery(HOVER_QUERY);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const cancelHover = () => clearTimeout(timer.current);
-  useEffect(() => cancelHover, []);
 
   return (
     <ol aria-label={experiences.label}>
@@ -129,16 +120,7 @@ export function ExperienceList() {
           index={index}
           open={openId === item.id}
           still={reducedMotion}
-          onToggle={() => {
-            cancelHover();
-            setOpenId((current) => (current === item.id ? null : item.id));
-          }}
-          onHover={(event) => {
-            if (!canHover || event.pointerType !== "mouse") return;
-            cancelHover();
-            timer.current = setTimeout(() => setOpenId(item.id), HOVER_DELAY_MS);
-          }}
-          onHoverEnd={cancelHover}
+          onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
         />
       ))}
     </ol>
