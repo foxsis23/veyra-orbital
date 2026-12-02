@@ -1,8 +1,7 @@
 import { m } from "motion/react";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { RevealText } from "../../components/ui/RevealText";
-import { api } from "../../lib/api";
 import { DURATION, EASE_OUT_QUINT, useReducedMotion } from "../../lib/motion";
 import { LazyEarth } from "../earth/LazyEarth";
 import { HERO } from "./content";
@@ -13,12 +12,20 @@ import { HERO } from "./content";
  * poster gets it before any JS animation features load.
  */
 const CUE = {
-  eyebrow: 0.2,
-  headline: 0.3,
-  lede: 0.95,
-  ctas: 1.1,
-  details: 1.4,
+  eyebrow: 0.1,
+  headline: 0.15,
+  lede: 0.65,
+  ctas: 0.8,
+  details: 1.0,
+  scrollCue: 1.2,
 } as const;
+
+/** Headline lines: shorter than the shared reveal so the last line lands within 1.2s (brief). */
+const HEADLINE = { duration: 0.85, stagger: 0.1 } as const;
+
+/** When the last headline line comes to rest, in seconds. */
+export const HERO_HEADLINE_END_S =
+  CUE.headline + (HERO.headline.lines.length - 1) * HEADLINE.stagger + HEADLINE.duration;
 
 /** Pixels each element rises as it fades in. Small: the motion should be felt, not seen. */
 const RISE_PX = 14;
@@ -38,7 +45,7 @@ function Rise({ delay, className, children }: RiseProps) {
       className={className}
       initial={{ opacity: 0, y: RISE_PX }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: DURATION.slow, ease: EASE_OUT_QUINT, delay }}
+      transition={{ duration: DURATION.base, ease: EASE_OUT_QUINT, delay }}
     >
       {children}
     </m.div>
@@ -82,7 +89,7 @@ function HeroDetails() {
 
 function ScrollCue() {
   return (
-    <Rise delay={CUE.details + 0.2} className="hidden items-center gap-xs text-ink-faint lg:flex">
+    <Rise delay={CUE.scrollCue} className="hidden items-center gap-xs text-ink-faint lg:flex">
       <span className="eyebrow text-[0.6875rem]">{HERO.scrollCue}</span>
       <span aria-hidden="true" className="relative block h-12 w-px overflow-hidden bg-line">
         <span className="hero-scroll-line absolute inset-x-0 top-0 h-1/2 bg-ink-muted" />
@@ -96,11 +103,6 @@ function ScrollCue() {
  * Copy sits in the dark upper field; the mission facts rest over the night side.
  */
 export function Hero() {
-  // Warm a cold API host while the visitor is still reading.
-  useEffect(() => {
-    api.ping();
-  }, []);
-
   return (
     <section
       aria-labelledby="hero-title"
@@ -122,6 +124,8 @@ export function Hero() {
               id="hero-title"
               trigger="mount"
               delay={CUE.headline}
+              duration={HEADLINE.duration}
+              stagger={HEADLINE.stagger}
               text={HERO.headline.text}
               lines={HERO.headline.lines}
               className="display-type mt-s text-[length:min(var(--step-6),11.4vw)] text-ink [text-wrap:initial]"

@@ -43,6 +43,11 @@
     color: var(--color-space);
   }
 
+  /* Programmatic focus targets (skip link, in-page anchors) are not controls: no ring. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
   :focus-visible {
     outline: 1px solid var(--color-sunrise);
     outline-offset: 4px;
@@ -107,7 +112,7 @@
   /* Deep space first: the scene emerges from black. */
   .hero-veil {
     opacity: 0;
-    animation: hero-veil 1600ms var(--ease-in-out-quart) both;
+    animation: hero-veil 1300ms var(--ease-in-out-quart) both;
   }
 
   /* Warm dawn glow over the limb's sunlit right side; brightens after the veil lifts. */
@@ -119,7 +124,7 @@
       transparent 72%
     );
     mix-blend-mode: screen;
-    animation: hero-glow 2400ms var(--ease-out-quint) 700ms both;
+    animation: hero-glow 2200ms var(--ease-out-quint) 500ms both;
   }
 
   /* A slow pulse travelling down the scroll cue. */

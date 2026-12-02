@@ -12,21 +12,33 @@ export interface RevealTextProps {
   lines?: readonly string[];
   /** Delay before the first line starts, in seconds. */
   delay?: number;
+  /** Per-line duration in seconds. Defaults to the reveal token. */
+  duration?: number;
+  /** Delay between lines in seconds. Defaults to the line stagger token. */
+  stagger?: number;
   /** `mount` for above-the-fold headlines; `inView` (default) for everything below. */
   trigger?: "mount" | "inView";
   className?: string;
   id?: string;
 }
 
+interface LineTiming {
+  index: number;
+  delay: number;
+  duration: number;
+  stagger: number;
+}
+
+/*
+ * Hidden lines sit 140% of their own height down: clear of the mask, which is
+ * 1 line + 0.24em descender room tall, plus display ascenders that overhang a
+ * tight (0.96) line box. At 110% the tops of S, h and i dots peeked out.
+ */
 const lineVariants: Variants = {
-  hidden: { y: "110%" },
-  visible: (custom: { index: number; delay: number }) => ({
+  hidden: { y: "140%" },
+  visible: ({ index, delay, duration, stagger }: LineTiming) => ({
     y: "0%",
-    transition: {
-      duration: DURATION.reveal,
-      ease: EASE_OUT_EXPO,
-      delay: custom.delay + custom.index * LINE_STAGGER,
-    },
+    transition: { duration, ease: EASE_OUT_EXPO, delay: delay + index * stagger },
   }),
 };
 
@@ -42,6 +54,8 @@ export function RevealText({
   text,
   lines,
   delay = 0,
+  duration = DURATION.reveal,
+  stagger = LINE_STAGGER,
   trigger = "inView",
   className,
   id,
@@ -71,7 +85,11 @@ export function RevealText({
         {split.map((line, index) => (
           // Padding (cancelled by the negative margin) keeps long display descenders out of the mask.
           <span key={`${index}-${line}`} className="-mb-[0.24em] block overflow-hidden pb-[0.24em]">
-            <m.span className="block" variants={lineVariants} custom={{ index, delay }}>
+            <m.span
+              className="block"
+              variants={lineVariants}
+              custom={{ index, delay, duration, stagger } satisfies LineTiming}
+            >
               {line}
             </m.span>
           </span>

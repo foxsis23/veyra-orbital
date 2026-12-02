@@ -3,7 +3,8 @@ import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { Button } from "../components/ui/Button";
 import { Wordmark } from "../components/ui/Wordmark";
 import { api } from "../lib/api";
-import { useLenis, useReducedMotion } from "../lib/motion";
+import { installAnchorNavigation } from "../lib/anchorNavigation";
+import { getSmoothScroller, useLenis, useReducedMotion } from "../lib/motion";
 
 function SkipLink() {
   return (
@@ -47,9 +48,13 @@ export function Layout() {
   useLenis(!reducedMotion);
 
   // Warm the API host (free tier cold start) long before the form needs it.
+  // The one ping per page load: it covers the hero and direct /reserve entries alike.
   useEffect(() => {
     api.ping();
   }, []);
+
+  // `#id` links glide with Lenis (when running) and always move focus to their target.
+  useEffect(() => installAnchorNavigation(getSmoothScroller), []);
 
   return (
     <>

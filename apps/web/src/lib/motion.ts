@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import type { AnchorScroller } from "./anchorNavigation";
 
 /* JS mirrors of the motion tokens in src/styles/tokens.css. Keep in sync. */
 export const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
@@ -44,6 +45,14 @@ function lenisEasing(t: number): number {
   return Math.min(1, 1.001 - Math.pow(2, -10 * t));
 }
 
+/** The running Lenis instance, if any (one per page, owned by useLenis). */
+let activeScroller: AnchorScroller | null = null;
+
+/** Smooth scroller for in-page navigation; null under reduced motion or before Lenis loads. */
+export function getSmoothScroller(): AnchorScroller | null {
+  return activeScroller;
+}
+
 /**
  * Smooth scrolling via Lenis, driven by GSAP's ticker so ScrollTrigger and Lenis
  * share one clock. Pass `false` (e.g. under reduced motion) to keep native scroll.
@@ -66,15 +75,15 @@ export function useLenis(enabled: boolean): void {
           duration: DURATION.slow,
           easing: lenisEasing,
           smoothWheel: true,
-          // In-page links (`href="#journey"`) glide instead of jumping.
-          anchors: true,
         });
+        activeScroller = lenis;
         const offScroll = lenis.on("scroll", () => ScrollTrigger.update());
         const tick = (time: number) => lenis.raf(time * 1000);
         gsap.ticker.add(tick);
         gsap.ticker.lagSmoothing(0);
 
         teardown = () => {
+          if (activeScroller === lenis) activeScroller = null;
           gsap.ticker.remove(tick);
           // Restore GSAP's default lag smoothing for native-scroll mode.
           gsap.ticker.lagSmoothing(500, 33);

@@ -33,10 +33,11 @@ describe("routes", () => {
     );
   });
 
-  it("pings the API health endpoint on load", async () => {
+  it("pings the API health endpoint exactly once on load", async () => {
     renderAt("/");
     await screen.findByRole("heading", { level: 1 });
-    expect(fetch).toHaveBeenCalledWith("/api/health", expect.anything());
+    const healthCalls = vi.mocked(fetch).mock.calls.filter(([url]) => url === "/api/health");
+    expect(healthCalls).toHaveLength(1);
   });
 
   it("lazy-loads the reserve page at /reserve", async () => {

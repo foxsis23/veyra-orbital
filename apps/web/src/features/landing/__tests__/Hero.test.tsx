@@ -2,13 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ping } = vi.hoisted(() => ({ ping: vi.fn() }));
-vi.mock("../../../lib/api", () => ({ api: { ping } }));
 // The Earth scene has its own tests; keep the hero test about the hero.
 vi.mock("../../earth/LazyEarth", () => ({ LazyEarth: () => <div data-testid="earth" /> }));
 
 import { HERO } from "../content";
-import { Hero } from "../Hero";
+import { Hero, HERO_HEADLINE_END_S } from "../Hero";
 
 function stubReducedMotion(reduce: boolean) {
   vi.stubGlobal(
@@ -35,7 +33,6 @@ function renderHero() {
 }
 
 beforeEach(() => {
-  ping.mockClear();
   stubReducedMotion(false);
 });
 
@@ -72,10 +69,8 @@ describe("Hero", () => {
     }
   });
 
-  it("warms the API on mount", () => {
-    renderHero();
-
-    expect(ping).toHaveBeenCalledTimes(1);
+  it("finishes the headline reveal within 1.2s", () => {
+    expect(HERO_HEADLINE_END_S).toBeLessThanOrEqual(1.2);
   });
 
   it("renders without motion under reduced motion", () => {
