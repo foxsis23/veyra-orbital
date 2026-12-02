@@ -15,3 +15,11 @@ Running log of prompts, Claude mistakes, and fixes, appended after each task.
 - Test helper `post(payload, key = randomUUID())` meant `post(body, undefined)` still sent a key (default params fire on `undefined`), so the missing-header test got 201. Switched the sentinel to `null`.
 - Controller (Claude) ruled `trustProxy: true`; review caught that the left-most X-Forwarded-For entry is client-controlled, so the per-IP rate limit was bypassable by spoofing. Fixed with a hop count (`TRUST_PROXY_HOPS`, default 1) and a test that rotates spoofed XFF values and still gets 429.
 - Same-key retries for the last cabin could get 409 instead of a replay: both requests passed the idempotency check before either committed, then the second saw the cabin full after the lock. My original same-key concurrency test didn't force overlap, so it missed this; now the key is re-checked after acquiring the lock, with a lock-holding test.
+
+## Task 6
+
+- First build shipped a 200 KB gzip initial chunk: I imported GSAP, ScrollTrigger, Lenis and the full `motion` component eagerly. Moved Lenis/GSAP to dynamic imports inside `useLenis` and switched to `LazyMotion` + `m` with lazily loaded features; initial JS now ~116 KB gzip.
+- Called `gsap.registerPlugin(ScrollTrigger)` at module top level; ScrollTrigger touches `matchMedia` on register, so merely importing `motion.ts` crashed in jsdom. Registration now happens inside the effect.
+- `pnpm add -D typescript` resolved TypeScript 7 while the workspace is on 5.9; pinned `^5.9.3`.
+- Picked `--color-ink-faint` by eye at 4.38:1 on the background (fails AA); computed contrast and raised it to 5.1:1.
+- Screenshots caught two things tests didn't: the placeholder horizon arc cut through the headline at 375px, and Tailwind's `focus:not-sr-only` reset the skip link's padding.
