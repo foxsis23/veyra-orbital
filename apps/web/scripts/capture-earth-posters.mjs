@@ -3,7 +3,7 @@
  * Renders the Earth posters from the real scene.
  *
  *   pnpm --filter @veyra/web dev            # serves scripts/earth-capture/
- *   node scripts/capture-earth-posters.mjs [http://localhost:5173]
+ *   node scripts/capture-earth-posters.mjs [http://localhost:5173] [name,...]
  *
  * Needs Playwright with Chromium (not a project dependency: `npm i -g playwright`
  * or run it from a directory that has it). A GPU-backed browser gives the same
@@ -17,14 +17,29 @@ import sharp from "sharp";
 
 const OUT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/images");
 const BASE_URL = process.argv[2] ?? "http://localhost:5173";
+/** Optional comma-separated output names to (re)capture, e.g. `journey-orbit`. Default: all. */
+const ONLY = process.argv[3]?.split(",");
 
 /** `t` picks the moment: the hero frame catches the station mid-pass over the limb. */
 const POSTERS = [
   { preset: "hero", width: 1600, height: 900, t: 7, quality: 90 },
   { preset: "explorer", width: 800, height: 800, scale: 2, t: 0, quality: 84 },
+  // The journey's Orbit chapter shows the globe ~900 px tall on desktop: a larger, sharper frame.
+  {
+    preset: "explorer",
+    name: "journey-orbit",
+    width: 1200,
+    height: 1200,
+    scale: 2,
+    t: 0,
+    quality: 88,
+  },
 ];
 
-async function capture(browser, { preset, width, height, t, quality, scale = 1 }) {
+async function capture(
+  browser,
+  { preset, name = `earth-poster-${preset}`, width, height, t, quality, scale = 1 },
+) {
   const page = await browser.newPage({
     viewport: { width: width / scale, height: height / scale },
     deviceScaleFactor: 2 * scale,
@@ -34,7 +49,7 @@ async function capture(browser, { preset, width, height, t, quality, scale = 1 }
   const png = await page.screenshot();
   await page.close();
 
-  const out = path.join(OUT_DIR, `earth-poster-${preset}.webp`);
+  const out = path.join(OUT_DIR, `${name}.webp`);
   await sharp(png)
     .resize(width, height, { kernel: "lanczos3" })
     .webp({ quality, effort: 6, smartSubsample: true })
@@ -45,7 +60,10 @@ async function capture(browser, { preset, width, height, t, quality, scale = 1 }
 
 const browser = await chromium.launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
-  for (const poster of POSTERS) await capture(browser, poster);
+  for (const poster of POSTERS) {
+    const name = poster.name ?? `earth-poster-${poster.preset}`;
+    if (!ONLY || ONLY.includes(name)) await capture(browser, poster);
+  }
 } finally {
   await browser.close();
 }
