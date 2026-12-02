@@ -29,6 +29,8 @@ interface ViewSpec {
   sun: { lat: number; lon: number };
   atmosphere: number;
   aurora?: boolean;
+  /** Scales the sun glint's tight core (1 = shipped scene). Up close it blows out to white. */
+  glintCore?: number;
   /** Night side: add the faint airglow line and soften the city lights. */
   night?: boolean;
   /** Screen roll, degrees: a window is rarely level with the horizon. */
@@ -94,7 +96,8 @@ export const VIEWS: Readonly<Record<string, ViewSpec>> = {
     heading: 280,
     tilt: 33,
     fov: 42,
-    sun: { lat: 12, lon: -92 },
+    sun: { lat: 12, lon: -98 },
+    glintCore: 0.12,
     atmosphere: 0.5,
   },
   // Orbit: the panoramic window, the Mediterranean and the Alps along the limb.
@@ -108,14 +111,15 @@ export const VIEWS: Readonly<Record<string, ViewSpec>> = {
     sun: { lat: 20, lon: 0 },
     atmosphere: 0.5,
   },
-  // Zenith: the cupola, facing straight down onto India and the Himalaya.
+  // Zenith: the cupola, facing down onto India and the Himalaya. Framed from higher up
+  // than the station flies so the ~10 km/px texture reads crisp, with the limb in view.
   "cabin-zenith": {
-    lat: 22,
+    lat: 16,
     lon: 82,
-    distance: 1.3,
+    distance: 1.6,
     heading: 15,
     tilt: 62,
-    fov: 55,
+    fov: 48,
     sun: { lat: 20, lon: 70 },
     atmosphere: 0.5,
   },
@@ -282,6 +286,27 @@ function SoftenCities({ scale }: { scale: number }) {
   return null;
 }
 
+/** The shipped glint term, as it appears in the Earth fragment shader. */
+const GLINT_CORE = "pow(nDotH, 700.0) * 0.55";
+
+/** Capture-only: tones the glint's hot core down to a soft specular by patching the shader. */
+function SoftenGlint({ scale }: { scale: number }) {
+  const scene = useThree((state) => state.scene);
+  useLayoutEffect(() => {
+    scene.traverse((object) => {
+      const material = (object as { material?: unknown }).material;
+      if (material instanceof ShaderMaterial && material.fragmentShader.includes(GLINT_CORE)) {
+        material.fragmentShader = material.fragmentShader.replace(
+          GLINT_CORE,
+          `pow(nDotH, 700.0) * ${(0.55 * scale).toFixed(4)}`,
+        );
+        material.needsUpdate = true;
+      }
+    });
+  }, [scene, scale]);
+  return null;
+}
+
 function Rig({ view, onReady }: { view: ViewSpec; onReady: () => void }) {
   const camera = useThree((state) => state.camera);
   const done = useRef(false);
@@ -344,6 +369,7 @@ export function ViewFromOrbit({ id, onReady }: { id: string; onReady: () => void
         {view.aurora && <Aurora gain={AURORA_GAIN} />}
         {view.night && <Airglow gain={AIRGLOW_GAIN} />}
         {view.night && <SoftenCities scale={CITY_SCALE} />}
+        {view.glintCore !== undefined && <SoftenGlint scale={view.glintCore} />}
         <Rig view={view} onReady={onReady} />
       </Suspense>
     </Canvas>
