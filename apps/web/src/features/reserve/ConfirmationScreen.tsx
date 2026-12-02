@@ -17,9 +17,9 @@ const TITLE_ID = "reserve-confirmation-title";
 function nextSteps(email: string | undefined): string[] {
   return [
     email
-      ? `A confirmation is on its way to ${email}. Keep your reference to hand.`
-      : "A confirmation is on its way to your inbox. Keep your reference to hand.",
-    "Within two working days your concierge calls to arrange medical screening and the twelve-week training schedule.",
+      ? `Our concierge will contact you at ${email} within two working days. Keep your reference to hand.`
+      : "Our concierge will contact you within two working days. Keep your reference to hand.",
+    "Together you'll arrange medical screening and plan the twelve-week training schedule.",
     "Nothing is charged until your flight surgeon clears you for launch.",
   ];
 }

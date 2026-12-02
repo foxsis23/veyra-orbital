@@ -60,6 +60,14 @@ export function toSavedDetails(details: GuestDetails): DetailsDraft {
   };
 }
 
+const INPUT_PATH =
+  /^(guests\.[01]\.(fullName|dateOfBirth)|contact\.(email|phone|country|notes|consent))$/;
+
+/** Whether a server field key names an input on the details step. */
+export function isDetailsInputPath(key: string): boolean {
+  return INPUT_PATH.test(key);
+}
+
 /** Every input path in on-screen order, for focusing the first server error. */
 export function fieldOrder(guestCount: number): DetailsFieldPath[] {
   const guests = Array.from({ length: guestCount }, (_, i) => [

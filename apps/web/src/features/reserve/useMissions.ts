@@ -21,7 +21,12 @@ export function useMissions() {
   useEffect(() => {
     let active = true;
     api.getMissions().then(
-      (missions) => active && setState({ status: "ready", missions }),
+      (missions: unknown) => {
+        if (!active) return;
+        // The response is external data: anything but a list is a failed load, not a crash.
+        if (Array.isArray(missions)) setState({ status: "ready", missions });
+        else setState({ status: "error", error: toApiError(new TypeError("missions not a list")) });
+      },
       (error: unknown) => active && setState({ status: "error", error: toApiError(error) }),
     );
     return () => {

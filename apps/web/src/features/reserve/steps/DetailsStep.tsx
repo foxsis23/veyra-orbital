@@ -159,13 +159,17 @@ export function DetailsStep({
         ))}
         <ContactFields register={register} control={control} errors={formState.errors} />
 
-        {/* Honeypot: hidden from people and assistive tech; bots that fill it are rejected server-side. */}
+        {/*
+          Honeypot: hidden from people and assistive tech; bots that fill it are rejected
+          server-side. The name is deliberately meaningless so autofill never fills it;
+          its value is sent as `website`.
+        */}
         <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
-          <label htmlFor="reserve-website">Website</label>
+          <label htmlFor="reserve-vo-hp">Leave this field empty</label>
           <input
             ref={honeypotRef}
-            id="reserve-website"
-            name="website"
+            id="reserve-vo-hp"
+            name="vo_hp"
             type="text"
             tabIndex={-1}
             autoComplete="off"

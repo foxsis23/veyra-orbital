@@ -1,6 +1,7 @@
 import { Button } from "../../components/ui/Button";
 import type { ApiError } from "../../lib/api";
 import { cn } from "../../lib/cn";
+import { isDetailsInputPath } from "./details/detailsForm";
 
 interface BannerCopy {
   title: string;
@@ -9,6 +10,26 @@ interface BannerCopy {
 }
 
 const KEPT = "Everything you entered is kept.";
+
+const UNPROCESSABLE =
+  "We couldn't process this reservation. Please review your details and try again.";
+
+/**
+ * Field errors land on their inputs; anything the details step has no input for
+ * (or a rejection with no fields at all) is spelled out here instead.
+ */
+function invalidCopy(message: string, fields: Readonly<Record<string, string>>): BannerCopy {
+  const keys = Object.keys(fields);
+  const unmatched = keys.filter((key) => !isDetailsInputPath(key)).map((key) => fields[key]);
+  const matched = keys.length - unmatched.length;
+  if (keys.length === 0) return { title: UNPROCESSABLE, retry: true };
+  if (unmatched.length === 0) return { title: message, retry: false };
+  const detail = unmatched.join(" ");
+  // With nothing highlighted the visitor is still on review, so offer to send again.
+  return matched > 0
+    ? { title: message, detail, retry: false }
+    : { title: UNPROCESSABLE, detail, retry: true };
+}
 
 /** What the visitor reads for each failure, and whether retrying as-is can help. */
 function bannerCopy(error: ApiError): BannerCopy {
@@ -33,7 +54,7 @@ function bannerCopy(error: ApiError): BannerCopy {
       if (fields.cabin) {
         return { title: `${fields.cabin}.`, detail: "Please choose another cabin.", retry: false };
       }
-      return { title: error.message, retry: false };
+      return invalidCopy(error.message, fields);
     default:
       return {
         title: "Your reservation wasn't sent.",

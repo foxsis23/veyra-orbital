@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, Outlet, ScrollRestoration } from "react-router";
+import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { Button } from "../components/ui/Button";
 import { Wordmark } from "../components/ui/Wordmark";
 import { api } from "../lib/api";
@@ -17,6 +17,8 @@ function SkipLink() {
 }
 
 function Header() {
+  // The CTA would only link to the page the visitor is already on.
+  const onReserve = useLocation().pathname.startsWith("/reserve");
   return (
     <header className="fixed inset-x-0 top-0 z-40">
       {/* Soft fade so the header stays legible over imagery without a hard bar. */}
@@ -28,11 +30,13 @@ function Header() {
         <Link to="/" aria-label="Veyra Orbital, home" className="flex items-center text-ink">
           <Wordmark />
         </Link>
-        <nav aria-label="Primary">
-          <Button to="/reserve" variant="ghost" size="sm">
-            Reserve a seat
-          </Button>
-        </nav>
+        {!onReserve && (
+          <nav aria-label="Primary">
+            <Button to="/reserve" variant="ghost" size="sm">
+              Reserve a seat
+            </Button>
+          </nav>
+        )}
       </div>
     </header>
   );

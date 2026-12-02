@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReservationCreatedDTO } from "@veyra/shared";
 import { domAnimation, LazyMotion } from "motion/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -242,6 +242,30 @@ describe("Reserve flow: submission", () => {
       "/",
     );
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+    // No emails are sent: the copy promises a concierge call, not a confirmation email.
+    expect(confirmation).not.toHaveTextContent(/on its way/i);
+    expect(confirmation).toHaveTextContent(
+      "Our concierge will contact you at ada@example.com within two working days",
+    );
+  });
+
+  it("fresh mount after success gets a new idempotency key", async () => {
+    seedReview();
+    createReservation.mockResolvedValue(CREATED);
+    renderPage();
+    fireEvent.click(await confirmButton());
+    await screen.findByText(CREATED.reference);
+    expect(createReservation.mock.calls[0]?.[1]).toBe(KEY);
+    cleanup();
+
+    renderPage();
+    await screen.findByRole("radiogroup", { name: /choose your departure/i });
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as {
+      state: { idempotencyKey: string; guests: unknown[] };
+    } | null;
+    expect(saved?.state.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(saved?.state.idempotencyKey).not.toBe(KEY);
+    expect(saved?.state.guests).toEqual([]);
   });
 
   it("cannot double submit", async () => {
@@ -387,5 +411,69 @@ describe("Reserve flow: submission", () => {
       await screen.findByRole("radiogroup", { name: /choose your departure/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(/mission does not exist/i);
+  });
+
+  it("sends the honeypot as website under a name autofill won't recognise", async () => {
+    seed({});
+    createReservation.mockResolvedValue(CREATED);
+    renderPage();
+    const form = await detailsForm();
+    expect(form.querySelector('input[name="website"]')).toBeNull();
+    const trap = form.querySelector<HTMLInputElement>('input[name="vo_hp"]');
+    expect(trap).not.toBeNull();
+    expect(trap).toHaveAttribute("tabindex", "-1");
+    fillLeadGuest();
+    change(trap!, "https://spam.example");
+    fireEvent.click(continueButton());
+    fireEvent.click(await confirmButton());
+    await waitFor(() => expect(createReservation).toHaveBeenCalled());
+    expect(createReservation.mock.calls[0]?.[0]).toMatchObject({ website: "https://spam.example" });
+  });
+
+  it("explains an INVALID rejection with no fields and offers Retry", async () => {
+    seedReview();
+    createReservation.mockRejectedValue(
+      new ApiError(422, "INVALID", "Please check the highlighted fields."),
+    );
+    renderPage();
+    fireEvent.click(await confirmButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "We couldn't process this reservation. Please review your details and try again.",
+    );
+    expect(within(alert).getByRole("button", { name: /retry/i })).toBeInTheDocument();
+  });
+
+  it("shows server field messages that match no input on the step", async () => {
+    seedReview();
+    createReservation.mockRejectedValue(
+      new ApiError(422, "INVALID", "Please check the highlighted fields.", {
+        guests: "Up to two guests per cabin",
+        "contact.email": "This address cannot receive mail",
+      }),
+    );
+    renderPage();
+    fireEvent.click(await confirmButton());
+    await detailsForm();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Up to two guests per cabin");
+    expect(alert).not.toHaveTextContent("cannot receive mail");
+    await waitFor(() =>
+      expect(screen.getByLabelText(/^email/i)).toHaveAccessibleDescription(/cannot receive mail/i),
+    );
+  });
+
+  it("shows unroutable field messages on the review step", async () => {
+    seedReview();
+    createReservation.mockRejectedValue(
+      new ApiError(422, "INVALID", "Please check the highlighted fields.", {
+        "payment.method": "Payment details are not accepted here",
+      }),
+    );
+    renderPage();
+    fireEvent.click(await confirmButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Payment details are not accepted here");
+    expect(screen.getByRole("region", { name: /review and confirm/i })).toBeInTheDocument();
   });
 });

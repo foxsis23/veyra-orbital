@@ -46,6 +46,13 @@ describe("routes", () => {
     ).toBeInTheDocument();
   });
 
+  it("hides the header reserve CTA on /reserve", async () => {
+    renderAt("/reserve");
+    await screen.findByRole("heading", { level: 1, name: "Reserve a seat" });
+    expect(screen.queryByRole("link", { name: /Reserve a seat/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Veyra Orbital, home" })).toBeInTheDocument();
+  });
+
   it("renders a 404 for unknown paths", async () => {
     renderAt("/nowhere");
     expect(
