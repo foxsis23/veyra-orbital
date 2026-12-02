@@ -1,6 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
+import { MotionGlobalConfig } from "motion/react";
 import { afterEach, vi } from "vitest";
+
+// Motion drives JS animations from requestAnimationFrame. Under CPU load (or a
+// throttled/asleep machine) frames stall, so exit transitions (AnimatePresence
+// mode="wait") never finish inside Testing Library's 1 s findBy window. Tests assert
+// end states, not tweens: settle every animation instantly.
+MotionGlobalConfig.skipAnimations = true;
 
 // jsdom has no matchMedia; default to "no preference". Tests override per case.
 if (typeof window.matchMedia !== "function") {

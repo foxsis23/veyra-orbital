@@ -1,12 +1,21 @@
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../routes";
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   return render(<RouterProvider router={router} />);
 }
+
+// The reserve route is code-split. In a fresh test worker its first dynamic import
+// has to transform and evaluate the whole reserve graph (motion, react-hook-form, ...),
+// which can exceed findBy's 1 s window while other files compete for CPU. Warm the
+// module cache once, outside any assertion window, so each test only exercises the
+// route's lazy() wiring, not cold-start cost.
+beforeAll(async () => {
+  await import("../../features/reserve/ReservePage");
+}, 60_000);
 
 beforeEach(() => {
   vi.stubGlobal(
