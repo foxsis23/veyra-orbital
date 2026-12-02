@@ -1,16 +1,14 @@
 import { Button } from "../../components/ui/Button";
 import { RevealText } from "../../components/ui/RevealText";
 import { SectionLabel } from "../../components/ui/SectionLabel";
+import { LazyEarth } from "../earth/LazyEarth";
 
 /** Placeholder hero; the full landing page replaces this in a later task. */
 export function LandingPage() {
   return (
     <section className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden pt-header pb-2xl">
-      {/* Horizon: a faint warm limb just above the fold line, below all copy. */}
-      <div
-        aria-hidden="true"
-        className="absolute top-[calc(100%-2.5rem)] left-1/2 -z-10 aspect-square w-[260vmax] -translate-x-1/2 rounded-full border-t border-line-strong bg-[radial-gradient(closest-side,rgb(230_201_146/0.10),transparent_70%)]"
-      />
+      {/* Earth limb behind the copy (poster first, R3F scene once near the viewport). */}
+      <LazyEarth preset="hero" className="absolute inset-0 -z-10" />
       <div className="container-page grid gap-l">
         <SectionLabel index="01">First departures &middot; 2031</SectionLabel>
         <RevealText
