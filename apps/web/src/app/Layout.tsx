@@ -1,0 +1,60 @@
+import { useEffect } from "react";
+import { Link, Outlet, ScrollRestoration } from "react-router";
+import { Button } from "../components/ui/Button";
+import { Wordmark } from "../components/ui/Wordmark";
+import { api } from "../lib/api";
+import { useLenis, useReducedMotion } from "../lib/motion";
+
+function SkipLink() {
+  return (
+    <a
+      href="#main"
+      className="sr-only rounded-pill bg-ink text-step--1 font-medium text-space focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-5 focus:py-3"
+    >
+      Skip to content
+    </a>
+  );
+}
+
+function Header() {
+  return (
+    <header className="fixed inset-x-0 top-0 z-40">
+      {/* Soft fade so the header stays legible over imagery without a hard bar. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-[160%] bg-linear-to-b from-space/85 via-space/40 to-transparent"
+      />
+      <div className="container-page relative flex h-header items-center justify-between">
+        <Link to="/" aria-label="Veyra Orbital, home" className="flex items-center text-ink">
+          <Wordmark />
+        </Link>
+        <nav aria-label="Primary">
+          <Button to="/reserve" variant="ghost" size="sm">
+            Reserve a seat
+          </Button>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export function Layout() {
+  const reducedMotion = useReducedMotion();
+  useLenis(!reducedMotion);
+
+  // Warm the API host (free tier cold start) long before the form needs it.
+  useEffect(() => {
+    api.ping();
+  }, []);
+
+  return (
+    <>
+      <SkipLink />
+      <Header />
+      <main id="main" tabIndex={-1} className="outline-none">
+        <Outlet />
+      </main>
+      <ScrollRestoration />
+    </>
+  );
+}
