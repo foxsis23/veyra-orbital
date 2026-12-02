@@ -1,0 +1,72 @@
+# Deploying VEYRA ORBITAL
+
+Stack: Neon (Postgres) -> Render (API, free) -> Vercel (web). Do the steps in this order; the API URL is needed by Vercel, and the Vercel URL is needed by the API.
+
+## 1. Neon (database)
+
+1. Sign up at https://neon.tech and click **Create project**.
+2. Name it `veyra-orbital`, pick a region close to Frankfurt (AWS Europe, Frankfurt), Postgres 16 or newer.
+3. On the project dashboard click **Connect**. Turn **Connection pooling ON** (the host contains `-pooler`).
+4. Copy the connection string. It looks like `postgresql://user:pass@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
+   - Keep `sslmode=require`. `pg` accepts it and enables TLS. (pg 8 logs a harmless warning that `require` is treated as `verify-full`; Neon has publicly trusted certificates, so this works. You may write `sslmode=verify-full` to silence it.)
+   - Do not commit this string anywhere.
+
+Migrations (and the seed missions) are applied automatically on every API start. No manual SQL needed.
+
+## 2. Render (API)
+
+1. Push this repo to GitHub.
+2. Sign up at https://render.com (GitHub login is easiest).
+3. **New +** -> **Blueprint** -> connect the GitHub repo -> branch to deploy -> **Connect**. Render reads `render.yaml` and proposes the `veyra-api` web service (free plan, Frankfurt).
+4. When prompted for env vars, set:
+   - `DATABASE_URL` = the Neon pooled string from step 1.
+   - `CORS_ORIGIN` = `https://placeholder.invalid` for now (replaced in step 4).
+   - `NODE_VERSION=24` and `TRUST_PROXY_HOPS=1` are already set by the blueprint.
+5. Click **Apply** / **Deploy**. Wait until the service shows **Live** (first build takes a few minutes).
+6. Copy the service URL, e.g. `https://veyra-api.onrender.com` (no trailing slash). Check it:
+   ```
+   curl https://veyra-api.onrender.com/api/health
+   ```
+   Expect `{"success":true,"data":{"db":"ok"}}`.
+
+## 3. Vercel (web)
+
+1. Sign up at https://vercel.com (GitHub login) -> **Add New...** -> **Project** -> import the same repo.
+2. Settings on the import screen:
+   - **Framework Preset**: Vite
+   - **Root Directory**: `apps/web` (click Edit, pick the folder). Leave "Include source files outside of the Root Directory" **enabled** (required for the pnpm workspace and `packages/shared`).
+   - **Build Command**: `pnpm build` (default)
+   - **Output Directory**: `dist` (default)
+   - **Install Command** (override): `cd ../.. && pnpm install --frozen-lockfile`
+3. Environment Variables: `VITE_API_URL` = the Render URL from step 2 (no trailing slash), for Production (and Preview if you want).
+4. Click **Deploy**. Copy the production URL, e.g. `https://veyra-orbital.vercel.app`.
+   `apps/web/vercel.json` already rewrites all paths to `index.html` for client-side routing.
+
+## 4. Back to Render: CORS
+
+1. Render dashboard -> `veyra-api` -> **Environment**.
+2. Set `CORS_ORIGIN` to the Vercel production URL, exactly, with scheme and no trailing slash: `https://veyra-orbital.vercel.app`. Multiple origins can be comma-separated.
+   Vercel preview URLs are not allowed by this setting (no wildcards); only the listed origins can call the API.
+3. **Save changes**; Render redeploys automatically.
+
+## 5. Verify
+
+```
+API=https://veyra-api.onrender.com
+curl $API/api/health        # {"success":true,"data":{"db":"ok"}}
+curl $API/api/missions      # {"success":true,"data":[ ...missions... ]}
+```
+
+Then open the Vercel URL: the missions should load and a reservation should go through. If the site shows an API error, check the browser console: a CORS error means `CORS_ORIGIN` does not exactly match the site origin; a failed/blocked request to the wrong host means `VITE_API_URL` was missing at build time (Vite inlines it; redeploy Vercel after changing it).
+
+## Notes
+
+- **Cold start**: the Render free plan sleeps after ~15 minutes idle. The first request after that takes roughly 30-60 seconds. Open `/api/health` first before a demo.
+- **Redeploy API**: push to the connected branch (auto-deploy), or Render -> `veyra-api` -> **Manual Deploy** -> **Deploy latest commit**. Migrations run on each start.
+- **Redeploy web**: push to the branch, or Vercel -> project -> **Deployments** -> **...** -> **Redeploy**. Changing an env var requires a redeploy.
+- **CI**: GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests (Postgres 16 service) and the web build on every push and pull request.
+
+## Paste back to Claude
+
+- Vercel production URL
+- Render API URL

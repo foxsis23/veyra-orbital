@@ -1,13 +1,15 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import type { Pool } from "pg";
-import { createPool } from "./pool.js";
 
-const MIGRATIONS_DIR = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../migrations",
-);
+// Source layout: src/db/migrate.ts -> ../../migrations. Bundled layout: dist/*.js -> ../migrations.
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS_DIR =
+  [path.resolve(HERE, "../../migrations"), path.resolve(HERE, "../migrations")].find((dir) =>
+    existsSync(dir),
+  ) ?? path.resolve(HERE, "../../migrations");
 const LOCK_KEY = 7_310_031;
 
 /** Applies pending .sql migrations (one transaction each). Returns applied filenames. */
@@ -49,23 +51,4 @@ export async function migrate(pool: Pool): Promise<string[]> {
     await client.query("SELECT pg_advisory_unlock($1)", [LOCK_KEY]).catch(() => undefined);
     client.release();
   }
-}
-
-async function main(): Promise<void> {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is required");
-  const pool = createPool(url);
-  try {
-    const applied = await migrate(pool);
-    console.log(applied.length ? `Applied: ${applied.join(", ")}` : "Database up to date");
-  } finally {
-    await pool.end();
-  }
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((err: unknown) => {
-    console.error(err);
-    process.exit(1);
-  });
 }

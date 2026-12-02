@@ -23,3 +23,8 @@ Running log of prompts, Claude mistakes, and fixes, appended after each task.
 - `pnpm add -D typescript` resolved TypeScript 7 while the workspace is on 5.9; pinned `^5.9.3`.
 - Picked `--color-ink-faint` by eye at 4.38:1 on the background (fails AA); computed contrast and raised it to 5.1:1.
 - Screenshots caught two things tests didn't: the placeholder horizon arc cut through the headline at 375px, and Tailwind's `focus:not-sr-only` reset the skip link's padding.
+
+## Task 7
+
+- My earlier note (Task 1) said the server never calls `migrate`, so no path change was needed. That held only until production had to run migrations from the bundle: `MIGRATIONS_DIR` was `../../migrations` relative to `src/db/`, which from `dist/` resolves to `apps/migrations`. Made the resolver pick whichever of `../../migrations` / `../migrations` exists, and verified with a fresh database from `dist/migrate.js`.
+- Initial migrate entry kept its `main()` behind an `import.meta.url === argv[1]` guard; tsup code-splitting would have moved that into a shared chunk and silently made the migrate script a no-op. Split the CLI into `migrate-cli.ts`.

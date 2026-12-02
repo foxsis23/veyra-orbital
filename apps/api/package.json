@@ -8,8 +8,8 @@
     "typecheck": "tsc --noEmit",
     "dev": "tsx watch src/server.ts",
     "build": "tsup",
-    "start": "node dist/server.js",
-    "db:migrate": "tsx src/db/migrate.ts"
+    "start": "node dist/migrate.js && node dist/server.js",
+    "db:migrate": "tsx src/db/migrate-cli.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
