@@ -73,15 +73,15 @@ async function buildDay(srcDir, width, height, quality) {
   return out;
 }
 
-async function buildNight(srcDir) {
-  const out = path.join(OUT_DIR, "earth-night-2k.webp");
+async function buildNight(srcDir, width, height, blur) {
+  const out = path.join(OUT_DIR, `earth-night-${width === 4096 ? "4k" : "2k"}.webp`);
   const scale = 255 / (255 - NIGHT_BLACK_POINT);
   await sharp(path.join(srcDir, SOURCES.night))
     .extractChannel(0)
-    .resize(2048, 1024, { kernel: "lanczos3" })
+    .resize(width, height, { kernel: "lanczos3" })
     .linear(scale, -NIGHT_BLACK_POINT * scale)
-    // Soften the thresholded edges: up close, hard-edged texels read as blocks.
-    .blur(0.8)
+    // Soften the thresholded edges just enough that texels do not read as blocks.
+    .blur(blur)
     .extractChannel(0)
     .webp({ quality: 80, effort: 6 })
     .toFile(out);
@@ -112,7 +112,8 @@ async function main() {
   const outputs = [
     await buildDay(srcDir, 4096, 2048, 80),
     await buildDay(srcDir, 2048, 1024, 82),
-    await buildNight(srcDir),
+    await buildNight(srcDir, 4096, 2048, 0.5),
+    await buildNight(srcDir, 2048, 1024, 0.8),
     await buildClouds(srcDir),
   ];
   for (const file of outputs) {

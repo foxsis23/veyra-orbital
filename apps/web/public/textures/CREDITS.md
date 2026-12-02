@@ -6,11 +6,11 @@ not endorse VEYRA ORBITAL, which is fictional. The WebP files here were derived
 with `apps/web/scripts/build-earth-textures.mjs`; the raw sources are not
 committed.
 
-| File                                                             | Derived from                                                          | Processing                                                                                                                                                    |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `earth-day-4k.webp` (4096x2048), `earth-day-2k.webp` (2048x1024) | Blue Marble Next Generation with Topography and Bathymetry, July 2004 | Lanczos downscale. The alpha channel holds an ocean mask (land 255, water 128) for the specular glint, thresholded from the GEBCO bathymetry map below.       |
-| `earth-night-2k.webp` (2048x1024)                                | Earth at Night (Black Marble) 2016 colour map, 3 km                   | Red channel only (lights are warm, the land backdrop is blue). Black point at 48/255 removes the land backdrop, then a light blur. Tinted warm in the shader. |
-| `earth-clouds-2k.webp` (2048x1024)                               | Blue Marble clouds (`cloud_combined_2048.jpg`)                        | Single channel, re-encoded.                                                                                                                                   |
+| File                                                                 | Derived from                                                          | Processing                                                                                                                                                    |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `earth-day-4k.webp` (4096x2048), `earth-day-2k.webp` (2048x1024)     | Blue Marble Next Generation with Topography and Bathymetry, July 2004 | Lanczos downscale. The alpha channel holds an ocean mask (land 255, water 128) for the specular glint, thresholded from the GEBCO bathymetry map below.       |
+| `earth-night-4k.webp` (4096x2048), `earth-night-2k.webp` (2048x1024) | Earth at Night (Black Marble) 2016 colour map, 3 km                   | Red channel only (lights are warm, the land backdrop is blue). Black point at 48/255 removes the land backdrop, then a light blur. Tinted warm in the shader. |
+| `earth-clouds-2k.webp` (2048x1024)                                   | Blue Marble clouds (`cloud_combined_2048.jpg`)                        | Single channel, re-encoded.                                                                                                                                   |
 
 ## Sources
 
