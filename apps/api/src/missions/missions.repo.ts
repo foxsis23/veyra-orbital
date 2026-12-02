@@ -50,3 +50,18 @@ export async function listMissions(pool: Pool): Promise<MissionDTO[]> {
   }
   return [...byId.values()];
 }
+
+export interface MissionSummary {
+  id: string;
+  code: string;
+  departureDate: string;
+}
+
+export async function findMissionById(pool: Pool, id: string): Promise<MissionSummary | null> {
+  const { rows } = await pool.query<{ id: string; code: string; departure_date: string }>(
+    "SELECT id, code, departure_date FROM missions WHERE id = $1",
+    [id],
+  );
+  const row = rows[0];
+  return row ? { id: row.id, code: row.code, departureDate: row.departure_date } : null;
+}
