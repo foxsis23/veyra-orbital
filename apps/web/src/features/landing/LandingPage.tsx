@@ -1,5 +1,6 @@
 import { Hero } from "./Hero";
 import { Journey } from "./Journey/Journey";
+import { Station } from "./Station/Station";
 
 /**
  * The landing page, top to bottom (spec 7.4). Later tasks append, in order:
@@ -10,6 +11,7 @@ export function LandingPage() {
     <>
       <Hero />
       <Journey />
+      <Station />
     </>
   );
 }

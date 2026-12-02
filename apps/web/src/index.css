@@ -144,9 +144,25 @@
     pointer-events: none;
   }
 
+  /* Station views strip (phones): the swipe hint's arrow drifts right, then rests. */
+  .station-swipe-cue {
+    animation: station-swipe-cue 2400ms var(--ease-in-out-quart) 1s infinite both;
+  }
+
   /* The Earth render sits on black: keep the globe and its thin atmosphere, drop the square. */
   .journey-earth {
     mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 39.8%);
+  }
+}
+
+@keyframes station-swipe-cue {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(5px);
   }
 }
 
