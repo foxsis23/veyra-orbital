@@ -56,7 +56,7 @@ export const VIEWS: Readonly<Record<string, ViewSpec>> = {
     lon: -150,
     distance: 1.13,
     heading: 90,
-    tilt: 31,
+    tilt: 22,
     fov: 46,
     sun: { lat: 2, lon: -40 },
     atmosphere: 0.75,
@@ -75,11 +75,11 @@ export const VIEWS: Readonly<Record<string, ViewSpec>> = {
   },
   // Night over the Nile and its delta, the Mediterranean beyond.
   cities: {
-    lat: 16,
+    lat: 19,
     lon: 31,
     distance: 1.14,
     heading: 0,
-    tilt: 38,
+    tilt: 34,
     fov: 44,
     sun: { lat: -15, lon: -150 },
     atmosphere: 0.45,
@@ -153,7 +153,7 @@ const AURORA_SHELLS = 64;
 const AURORA_GAIN = 0.11;
 const AIRGLOW_GAIN = 0.008;
 /** City light strength on night frames, relative to the shipped scene. */
-const CITY_SCALE = 0.55;
+const CITY_SCALE = 0.6;
 
 const shellVertex = /* glsl */ `
   varying vec3 vDir;
