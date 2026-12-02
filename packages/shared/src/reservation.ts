@@ -35,8 +35,13 @@ export type ReservationInput = z.infer<typeof reservationInputSchema>
 
 /** Reservation schema that also enforces guest age 18-80 (inclusive) at departure. */
 export function makeReservationSchema(departureDate: string) {
+  if (!isValidIsoDate(departureDate)) {
+    throw new Error(`Invalid departureDate (expected YYYY-MM-DD): ${departureDate}`)
+  }
   return reservationInputSchema.superRefine((input, ctx) => {
     input.guests.forEach((guest, i) => {
+      // Malformed DOBs are already reported by guestSchema.
+      if (!isValidIsoDate(guest.dateOfBirth)) return
       const age = ageAt(guest.dateOfBirth, departureDate)
       if (age < MIN_GUEST_AGE || age > MAX_GUEST_AGE) {
         ctx.addIssue({

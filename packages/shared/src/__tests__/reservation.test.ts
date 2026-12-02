@@ -54,6 +54,38 @@ describe('makeReservationSchema', () => {
   })
 })
 
+describe('makeReservationSchema robustness', () => {
+  const s = makeReservationSchema('2031-06-15')
+
+  test.each(['abc', ''])('malformed dob %j fails without throwing', (dob) => {
+    expect(() => s.safeParse(valid({ dob }))).not.toThrow()
+    expect(s.safeParse(valid({ dob })).success).toBe(false)
+  })
+
+  test('malformed departureDate throws at construction', () => {
+    expect(() => makeReservationSchema('nope')).toThrow(/departureDate/)
+    expect(() => makeReservationSchema('2031-02-30')).toThrow()
+  })
+
+  test('guest 0 failing age while guest 1 passes reports only guest 0', () => {
+    const r = s.safeParse(
+      valid({
+        guests: [
+          { fullName: 'Kid Lovelace', dateOfBirth: '2020-01-01' },
+          { fullName: 'Ada Lovelace', dateOfBirth: '1985-01-01' },
+        ],
+      }),
+    )
+    expect(r.success).toBe(false)
+    if (!r.success) expect(r.error.issues.map((i) => i.path)).toEqual([['guests', 0, 'dateOfBirth']])
+  })
+
+  test('honeypot absent or empty both pass', () => {
+    expect(s.safeParse(valid()).success).toBe(true)
+    expect(s.safeParse(valid({ website: '' })).success).toBe(true)
+  })
+})
+
 describe('reservationInputSchema', () => {
   test('rejects 0 or 3 guests', () => {
     const g = { fullName: 'Ada Lovelace', dateOfBirth: '1985-01-01' }
