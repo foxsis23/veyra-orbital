@@ -195,8 +195,22 @@ export function createJourneyTimeline(
     trigger = tl.scrollTrigger;
   }, stage);
 
+  // The timeline arrives after first paint (dynamic import), and web fonts may
+  // still swap and reflow the page: re-measure pin start/end now and once fonts settle.
+  let reverted = false;
+  ScrollTrigger.refresh();
+  document.fonts?.ready
+    .then(() => {
+      if (!reverted) ScrollTrigger.refresh();
+    })
+    // fonts.ready does not reject in practice; a failed font simply keeps the fallback metrics.
+    .catch(() => undefined);
+
   return {
-    revert: () => ctx.revert(),
+    revert: () => {
+      reverted = true;
+      ctx.revert();
+    },
     scrollToChapter: (index) => {
       if (!trigger) return;
       const y = trigger.start + (trigger.end - trigger.start) * (chapterRestTime(index) / total);

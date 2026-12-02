@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The GSAP timeline is loaded on demand; the spy stands in for it (and for ScrollTrigger).
-const createJourneyTimeline = vi.hoisted(() =>
-  vi.fn(() => Promise.resolve({ revert: vi.fn(), scrollToChapter: vi.fn() })),
-);
+const { handle, createJourneyTimeline } = vi.hoisted(() => {
+  const handle = { revert: vi.fn(), scrollToChapter: vi.fn() };
+  return { handle, createJourneyTimeline: vi.fn(() => Promise.resolve(handle)) };
+});
 vi.mock("../Journey/journeyTimeline", () => ({ createJourneyTimeline }));
 
 import { CHAPTERS, JOURNEY } from "../Journey/chapters";
@@ -15,21 +16,40 @@ interface MediaState {
   desktop: boolean;
 }
 
-function stubMedia({ reduce, desktop }: MediaState) {
+/** matchMedia stub whose answers can change mid-test (`media.set`), notifying subscribers. */
+function stubMedia(initial: MediaState) {
+  let state = initial;
+  const listeners = new Set<() => void>();
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches:
-        (query.includes("reduce") && reduce) || (query.includes("min-width: 768px") && desktop),
+      get matches() {
+        return (
+          (query.includes("reduce") && state.reduce) ||
+          (query.includes("min-width: 768px") && state.desktop)
+        );
+      },
       media: query,
       onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
       addListener: vi.fn(),
       removeListener: vi.fn(),
       dispatchEvent: vi.fn(),
     })),
   );
+  return {
+    set(next: MediaState) {
+      state = next;
+      act(() => listeners.forEach((listener) => listener()));
+    },
+  };
+}
+
+function railButton(name: RegExp) {
+  return within(screen.getByRole("navigation", { name: JOURNEY.railLabel })).getByRole("button", {
+    name,
+  });
 }
 
 function journeySection() {
@@ -38,6 +58,8 @@ function journeySection() {
 
 beforeEach(() => {
   createJourneyTimeline.mockClear();
+  handle.revert.mockClear();
+  handle.scrollToChapter.mockClear();
   stubMedia({ reduce: false, desktop: true });
 });
 
@@ -104,5 +126,53 @@ describe("Journey", () => {
     await waitFor(() => expect(journeySection()).toHaveAttribute("data-layout", "stacked"));
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("reverts the timeline on unmount", async () => {
+    const { unmount } = render(<Journey />);
+    await waitFor(() => expect(railButton(/station/i)).not.toHaveAttribute("aria-disabled"));
+
+    unmount();
+
+    expect(handle.revert).toHaveBeenCalledTimes(1);
+  });
+
+  it("reverts a timeline that finishes loading after unmount", async () => {
+    let resolve: (value: typeof handle) => void = () => undefined;
+    createJourneyTimeline.mockImplementationOnce(
+      () => new Promise<typeof handle>((done) => (resolve = done)),
+    );
+    const { unmount } = render(<Journey />);
+    await waitFor(() => expect(createJourneyTimeline).toHaveBeenCalledTimes(1));
+
+    unmount();
+    expect(handle.revert).not.toHaveBeenCalled();
+    await act(async () => resolve(handle));
+
+    expect(handle.revert).toHaveBeenCalledTimes(1);
+  });
+
+  it("reverts and stacks when the viewport drops below 768px", async () => {
+    const media = stubMedia({ reduce: false, desktop: true });
+    render(<Journey />);
+    await waitFor(() => expect(railButton(/station/i)).not.toHaveAttribute("aria-disabled"));
+
+    media.set({ reduce: false, desktop: false });
+
+    expect(handle.revert).toHaveBeenCalledTimes(1);
+    expect(journeySection()).toHaveAttribute("data-layout", "stacked");
+  });
+
+  it("keeps the rail inert until the timeline is ready, then scrolls to a chapter", async () => {
+    render(<Journey />);
+    const station = railButton(/station/i);
+    expect(station).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(station);
+    expect(handle.scrollToChapter).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(station).not.toHaveAttribute("aria-disabled"));
+    fireEvent.click(station);
+
+    expect(handle.scrollToChapter).toHaveBeenCalledWith(2);
   });
 });

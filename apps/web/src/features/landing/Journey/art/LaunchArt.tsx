@@ -6,21 +6,30 @@ const PAD_X = 1060;
 const CRAFT = { x: 1158, y: 118 } as const;
 const TRAIL = `M${PAD_X} ${HORIZON - 6} C ${PAD_X + 8} 560, ${PAD_X + 34} 320, ${CRAFT.x} ${CRAFT.y}`;
 
-/** Launch tower: a few hairlines, a lattice, a lightning mast. */
+/** Launch tower in silhouette against the plume, its plume-side edge catching the light. */
 function Tower() {
-  const left = PAD_X - 74;
-  const right = left + 22;
-  const top = 600;
-  const rungs = Array.from({ length: 8 }, (_, i) => top + i * 25);
+  const left = PAD_X - 76;
+  const right = left + 24;
+  const top = 596;
+  const rungs = Array.from({ length: 8 }, (_, i) => top + i * 25.5);
+  const dark = "#060504";
   return (
-    <g stroke={INK} strokeWidth={1} fill="none" strokeOpacity={0.42}>
-      <line x1={left} x2={left} y1={top} y2={HORIZON} />
-      <line x1={right} x2={right} y1={top} y2={HORIZON} />
-      {rungs.map((y, i) => (
-        <line key={y} x1={i % 2 ? left : right} x2={i % 2 ? right : left} y1={y} y2={y + 25} />
-      ))}
-      <line x1={left + 11} x2={left + 11} y1={top} y2={540} strokeOpacity={0.3} />
-      <line x1={right} x2={PAD_X - 18} y1={650} y2={650} strokeOpacity={0.3} />
+    <g fill="none">
+      <g stroke={dark} strokeWidth={3}>
+        <line x1={left} x2={left} y1={top} y2={HORIZON} />
+        <line x1={right} x2={right} y1={top} y2={HORIZON} />
+        {rungs.map((y, i) => (
+          <line key={y} x1={i % 2 ? left : right} x2={i % 2 ? right : left} y1={y} y2={y + 25.5} />
+        ))}
+        <line x1={left + 12} x2={left + 12} y1={top} y2={536} strokeWidth={2} />
+        <line x1={right} x2={PAD_X - 20} y1={648} y2={648} strokeWidth={4} />
+      </g>
+      <rect x={left - 6} y={top - 4} width={36} height={8} fill={dark} />
+      {/* Rim light from the plume on the right-hand edges. */}
+      <g stroke="#f7c98f" strokeOpacity={0.55} strokeWidth={1}>
+        <line x1={right + 1.5} x2={right + 1.5} y1={top} y2={HORIZON} />
+        <line x1={right} x2={PAD_X - 20} y1={646} y2={646} strokeOpacity={0.4} />
+      </g>
     </g>
   );
 }

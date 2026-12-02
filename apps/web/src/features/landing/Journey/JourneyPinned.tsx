@@ -31,11 +31,13 @@ function RollingNumeral() {
 
 interface RailProps {
   active: number;
+  /** False until the scroll timeline exists: the ticks have nowhere to scroll to yet. */
+  ready: boolean;
   onSelect: (index: number) => void;
 }
 
 /** Progress rail: a hairline that fills with scroll, one labelled tick per chapter. */
-function Rail({ active, onSelect }: RailProps) {
+function Rail({ active, ready, onSelect }: RailProps) {
   return (
     <nav
       aria-label={JOURNEY.railLabel}
@@ -54,7 +56,8 @@ function Rail({ active, onSelect }: RailProps) {
             <li key={chapter.id}>
               <button
                 type="button"
-                onClick={() => onSelect(index)}
+                onClick={() => ready && onSelect(index)}
+                aria-disabled={ready ? undefined : true}
                 aria-current={current ? "step" : undefined}
                 className={cn(
                   "group flex min-h-11 w-full items-center justify-end gap-s text-ink-faint transition-colors duration-(--duration-feedback) hover:text-ink",
@@ -114,6 +117,7 @@ export function JourneyPinned({ onUnavailable }: JourneyPinnedProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<JourneyTimelineHandle | null>(null);
   const [active, setActive] = useState(0);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -125,8 +129,12 @@ export function JourneyPinned({ onUnavailable }: JourneyPinnedProps) {
         createJourneyTimeline(stage, { onChapterChange: setActive }),
       )
       .then((handle) => {
-        if (disposed) handle.revert();
-        else timelineRef.current = handle;
+        if (disposed) {
+          handle.revert();
+          return;
+        }
+        timelineRef.current = handle;
+        setReady(true);
       })
       .catch((error: unknown) => {
         if (disposed) return;
@@ -173,7 +181,11 @@ export function JourneyPinned({ onUnavailable }: JourneyPinnedProps) {
               </div>
             </div>
           </div>
-          <Rail active={active} onSelect={(index) => timelineRef.current?.scrollToChapter(index)} />
+          <Rail
+            active={active}
+            ready={ready}
+            onSelect={(index) => timelineRef.current?.scrollToChapter(index)}
+          />
         </div>
       </div>
     </section>

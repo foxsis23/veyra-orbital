@@ -15,28 +15,26 @@ interface CanopyProps {
 
 const GORES = 6;
 
-/** One parachute in line-art: a dome, a scalloped skirt, gore seams and risers to the capsule. */
+/** Back-lit canopy colours: a dark silhouette with warm light catching the crown and skirt. */
+const CANOPY = { body: "#140e0d", seam: "#2b1c17", rim: "#f2c28c", riser: "#0d0909" } as const;
+
+/**
+ * One parachute, silhouetted against the dawn: a filled dome, a scalloped
+ * skirt, faint gore seams, and risers converging on the capsule. `opacity`
+ * stands in for distance (farther canopies sit deeper in the haze).
+ */
 function Canopy({ cx, cy, width, opacity }: CanopyProps) {
   const half = width / 2;
   const crown = cy - width * 0.42;
   const skirt = Array.from({ length: GORES + 1 }, (_, i) => cx - half + (i * width) / GORES);
-  const dome = `M${cx - half} ${cy} C ${cx - half} ${crown}, ${cx + half} ${crown}, ${cx + half} ${cy}`;
   const scallops = skirt
     .slice(1)
     .map((x) => `Q ${x - width / GORES / 2} ${cy - 9} ${x} ${cy}`)
     .join(" ");
+  const dome = `M${cx - half} ${cy} C ${cx - half} ${crown}, ${cx + half} ${crown}, ${cx + half} ${cy}`;
   const apexY = cy - width * 0.315;
   return (
-    <g fill="none" stroke={INK} strokeOpacity={opacity} strokeWidth="1.1">
-      <path d={dome} />
-      <path d={`M${cx - half} ${cy} ${scallops}`} />
-      {skirt.slice(1, -1).map((x) => (
-        <path
-          key={`seam-${x}`}
-          d={`M${x} ${cy - 6} Q ${cx + (x - cx) * 0.55} ${apexY + 6} ${cx} ${apexY}`}
-          strokeOpacity={opacity * 0.5}
-        />
-      ))}
+    <g opacity={opacity}>
       {skirt.map((x) => (
         <line
           key={`riser-${x}`}
@@ -44,10 +42,29 @@ function Canopy({ cx, cy, width, opacity }: CanopyProps) {
           y1={cy}
           x2={CAPSULE.x}
           y2={CAPSULE.y}
-          strokeOpacity={opacity * 0.45}
-          strokeWidth="0.8"
+          stroke={CANOPY.riser}
+          strokeOpacity="0.8"
+          strokeWidth="0.9"
         />
       ))}
+      <path d={`${dome} Z`} fill={CANOPY.body} />
+      <path
+        d={`M${cx - half} ${cy} ${scallops}`}
+        fill={CANOPY.body}
+        stroke={CANOPY.rim}
+        strokeOpacity="0.4"
+        strokeWidth="0.9"
+      />
+      {skirt.slice(1, -1).map((x) => (
+        <path
+          key={`seam-${x}`}
+          d={`M${x} ${cy - 6} Q ${cx + (x - cx) * 0.55} ${apexY + 6} ${cx} ${apexY}`}
+          fill="none"
+          stroke={CANOPY.seam}
+          strokeWidth="1"
+        />
+      ))}
+      <path d={dome} fill="none" stroke={CANOPY.rim} strokeOpacity="0.55" strokeWidth="1.1" />
     </g>
   );
 }
@@ -152,14 +169,14 @@ export function ReturnArt() {
       </Layer>
 
       <Layer depth={0.6}>
-        <Canopy cx={1004} cy={392} width={128} opacity={0.4} />
-        <Canopy cx={1182} cy={386} width={136} opacity={0.42} />
-        <Canopy cx={1092} cy={352} width={168} opacity={0.75} />
+        <Canopy cx={1004} cy={392} width={128} opacity={0.72} />
+        <Canopy cx={1182} cy={386} width={136} opacity={0.76} />
+        <Canopy cx={1092} cy={352} width={168} opacity={0.95} />
         <path
           d={`M${CAPSULE.x - 15} ${CAPSULE.y + 4} L${CAPSULE.x + 15} ${CAPSULE.y + 4} L${CAPSULE.x + 24} ${CAPSULE.y + 34} L${CAPSULE.x - 24} ${CAPSULE.y + 34} Z`}
-          fill="#0b0b0d"
-          stroke={INK}
-          strokeOpacity="0.55"
+          fill="#0b0909"
+          stroke={CANOPY.rim}
+          strokeOpacity="0.4"
         />
       </Layer>
     </>
