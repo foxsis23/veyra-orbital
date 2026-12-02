@@ -3,6 +3,7 @@ import {
   type CabinAvailabilityDTO,
   type CabinSlug,
   type Contact,
+  guestDetailsSchema,
   type Guest,
   type MissionDTO,
   type ReservationCreatedDTO,
@@ -90,7 +91,8 @@ export function isStepComplete(state: FlowState, step: Step): boolean {
     case 1:
       return state.cabin !== undefined;
     case 2:
-      return state.guests.length > 0;
+      // Drafts are saved as the visitor types; only a complete, well-formed set counts.
+      return guestDetailsSchema.safeParse({ guests: state.guests, contact: state.contact }).success;
     case 3:
       return false;
   }
@@ -109,6 +111,19 @@ export function clampStep(state: FlowState): FlowState {
   let step = state.step;
   while (step > 0 && !canReach(state, step)) step = (step - 1) as Step;
   return step === state.step ? state : { ...state, step };
+}
+
+const DETAIL_FIELD = /^(guests|contact)(\.|$)/;
+
+/** The step whose inputs can fix a failed submission, or undefined to stay put (retryable). */
+export function stepForError(error: ApiError): Step | undefined {
+  if (error.code === "SOLD_OUT") return 1;
+  if (error.code !== "INVALID" || !error.fields) return undefined;
+  const keys = Object.keys(error.fields);
+  if (keys.includes("missionId")) return 0;
+  if (keys.includes("cabin")) return 1;
+  if (keys.some((key) => DETAIL_FIELD.test(key))) return 2;
+  return undefined;
 }
 
 function reconcile(state: FlowState, missions: readonly MissionDTO[]): FlowState {
@@ -145,17 +160,25 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return { ...state, cabin: action.cabin.slug };
     case "saveDetails":
       return { ...state, guests: action.guests, contact: action.contact };
-    case "goTo":
+    case "goTo": {
       if (action.step === state.step) return state;
       // Back is always allowed; forward only through completed steps.
       if (action.step > state.step && !canReach(state, action.step)) return state;
-      return { ...state, step: action.step };
+      // Moving on means the visitor has seen the error and acted on it.
+      const cleared = state.status === "error" ? { status: "idle" as const, error: undefined } : {};
+      return { ...state, ...cleared, step: action.step };
+    }
     case "submitStart":
       return { ...state, status: "submitting", error: undefined };
     case "submitSuccess":
       return { ...state, status: "success", error: undefined, result: action.result };
     case "submitError":
-      return { ...state, status: "error", error: action.error };
+      return {
+        ...state,
+        status: "error",
+        error: action.error,
+        step: stepForError(action.error) ?? state.step,
+      };
     case "reconcile":
       return reconcile(state, action.missions);
   }

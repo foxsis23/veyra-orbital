@@ -1,30 +1,33 @@
 import type { CabinAvailabilityDTO, MissionDTO } from "@veyra/shared";
 import { AnimatePresence, m } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { Button } from "../../components/ui/Button";
 import { SectionLabel } from "../../components/ui/SectionLabel";
 import { EASE_IN_OUT_QUART, EASE_OUT_EXPO, useReducedMotion } from "../../lib/motion";
-import { flowReducer, isStepComplete, type FlowState, type Step } from "./flowReducer";
+import { ActionBar } from "./ActionBar";
+import { ConfirmationScreen } from "./ConfirmationScreen";
+import type { DetailsDraft } from "./details/detailsForm";
+import { flowReducer, type Step } from "./flowReducer";
+import { MissionsGate } from "./MissionsGate";
 import { Stepper } from "./Stepper";
 import { CabinStep } from "./steps/CabinStep";
+import { DetailsStep } from "./steps/DetailsStep";
 import { MissionStep } from "./steps/MissionStep";
-import { StepPlaceholder } from "./steps/StepPlaceholder";
+import { ReviewStep } from "./steps/ReviewStep";
+import { SubmissionBanner } from "./SubmissionBanner";
 import { SummaryDisclosure, SummaryPanel } from "./Summary";
 import { useMissions } from "./useMissions";
 import { useReservationFlow } from "./useReservationFlow";
-
-const NEXT_HINT: Partial<Record<Step, string>> = {
-  0: "Select a departure to continue",
-  1: "Select a cabin to continue",
-};
-const AVAILABILITY_HINT = "Waiting for live availability";
+import { useSubmitReservation } from "./useSubmitReservation";
 
 const stepMotion = {
   initial: { opacity: 0, y: 14 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE_OUT_EXPO } },
   exit: { opacity: 0, y: -8, transition: { duration: 0.22, ease: EASE_IN_OUT_QUART } },
 } as const;
+
+const PAGE_CLASS = "container-page pt-[calc(var(--spacing-header)+var(--spacing-xl))] pb-2xl";
+const GATE_SKELETON = { count: 2, className: "h-40", gridClassName: "flex flex-col gap-s" };
 
 function StepTransition({ step, children }: { step: Step; children: ReactNode }) {
   const reducedMotion = useReducedMotion();
@@ -38,66 +41,22 @@ function StepTransition({ step, children }: { step: Step; children: ReactNode })
   );
 }
 
-function ActionBar({
-  state,
-  availabilityTrusted,
-  onBack,
-  onNext,
-}: {
-  state: FlowState;
-  /** Missions loaded and the selection reconciled against them. */
-  availabilityTrusted: boolean;
-  onBack: () => void;
-  onNext: () => void;
-}) {
-  const { step } = state;
-  const busy = state.status === "submitting";
-  // Date and cabin choices only count once checked against live availability.
-  const waitingForAvailability = step <= 1 && !availabilityTrusted;
-  const complete = isStepComplete(state, step);
-  const canContinue = complete && !busy && !waitingForAvailability;
-  const hint = canContinue
-    ? undefined
-    : complete && waitingForAvailability
-      ? AVAILABILITY_HINT
-      : NEXT_HINT[step];
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-s border-t border-line pt-m">
-      {step > 0 ? (
-        <Button variant="ghost" onClick={onBack} disabled={busy}>
-          Back
-        </Button>
-      ) : (
-        <span aria-hidden="true" />
-      )}
-      {step < 3 && (
-        <div className="flex flex-col-reverse items-end gap-2xs sm:flex-row sm:items-center sm:gap-s">
-          {hint && (
-            <p id="reserve-next-hint" className="text-right text-step--1 text-ink-faint">
-              {hint}
-            </p>
-          )}
-          <Button
-            arrow
-            onClick={onNext}
-            disabled={!canContinue}
-            aria-describedby={hint ? "reserve-next-hint" : undefined}
-          >
-            Continue
-          </Button>
-        </div>
-      )}
-    </div>
-  );
+function MissingMission() {
+  return <p className="text-ink-muted">Choose a departure first to continue.</p>;
 }
 
 export function ReservePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { state, dispatch } = useReservationFlow(searchParams.get("tier") ?? undefined);
+  const { state, dispatch, saveDraftNow } = useReservationFlow(
+    searchParams.get("tier") ?? undefined,
+  );
   const missions = useMissions();
   // Focus follows step changes the visitor makes, never the initial render.
   const [navigated, setNavigated] = useState(false);
+  // Saved details failed the final pre-submit check: show their errors on arrival.
+  const [recheckDetails, setRecheckDetails] = useState(false);
+  // Honeypot value from the details form (never persisted, never shown).
+  const honeypot = useRef("");
 
   // The tier is consumed once; leaving it in the URL would re-apply it on refresh.
   useEffect(() => {
@@ -123,12 +82,53 @@ export function ReservePage() {
 
   const mission = loaded?.find((candidate) => candidate.id === state.missionId);
 
-  const goTo = (step: Step) => {
-    setNavigated(true);
-    dispatch({ type: "goTo", step });
-  };
+  const goTo = useCallback(
+    (step: Step) => {
+      setNavigated(true);
+      setRecheckDetails(false);
+      dispatch({ type: "goTo", step });
+    },
+    [dispatch],
+  );
   const selectMission = (next: MissionDTO) => dispatch({ type: "selectMission", mission: next });
   const selectCabin = (cabin: CabinAvailabilityDTO) => dispatch({ type: "selectCabin", cabin });
+  const saveDraft = useCallback(
+    (draft: DetailsDraft) => saveDraftNow(draft.guests, draft.contact),
+    [saveDraftNow],
+  );
+  const continueFromDetails = (details: DetailsDraft, honeypotValue: string) => {
+    honeypot.current = honeypotValue;
+    dispatch({ type: "saveDetails", ...details });
+    goTo(3);
+  };
+
+  const readHoneypot = useCallback(() => honeypot.current, []);
+  const backToDetails = useCallback(() => {
+    goTo(2);
+    setRecheckDetails(true);
+  }, [goTo]);
+  const { submit, slow } = useSubmitReservation({
+    state,
+    mission,
+    dispatch,
+    honeypot: readHoneypot,
+    onInvalidDetails: backToDetails,
+    // The cabin is gone: refresh availability so the cabin step shows the truth.
+    onSoldOut: missions.retry,
+  });
+
+  if (state.status === "success" && state.result) {
+    return (
+      <div className={PAGE_CLASS}>
+        <ConfirmationScreen result={state.result} mission={mission} email={state.contact.email} />
+      </div>
+    );
+  }
+
+  const submissionError = state.status === "error" ? state.error : undefined;
+  const banner = submissionError && (
+    <SubmissionBanner error={submissionError} onRetry={() => void submit()} />
+  );
 
   const stepBody = (() => {
     switch (state.step) {
@@ -152,14 +152,51 @@ export function ReservePage() {
           />
         );
       case 2:
-        return <StepPlaceholder index={2} title="Who is travelling" autoFocus={navigated} />;
+        return (
+          <MissionsGate missions={missions} skeleton={GATE_SKELETON}>
+            {() =>
+              mission ? (
+                <DetailsStep
+                  mission={mission}
+                  guests={state.guests}
+                  contact={state.contact}
+                  serverFields={submissionError?.fields}
+                  validateOnMount={recheckDetails}
+                  autoFocus={navigated}
+                  onDraft={saveDraft}
+                  onContinue={continueFromDetails}
+                />
+              ) : (
+                <MissingMission />
+              )
+            }
+          </MissionsGate>
+        );
       case 3:
-        return <StepPlaceholder index={3} title="Review and confirm" autoFocus={navigated} />;
+        return (
+          <MissionsGate missions={missions} skeleton={GATE_SKELETON}>
+            {() =>
+              mission ? (
+                <ReviewStep
+                  mission={mission}
+                  cabin={state.cabin}
+                  guests={state.guests}
+                  contact={state.contact}
+                  autoFocus={navigated}
+                  disabled={state.status === "submitting"}
+                  onEdit={goTo}
+                />
+              ) : (
+                <MissingMission />
+              )
+            }
+          </MissionsGate>
+        );
     }
   })();
 
   return (
-    <div className="container-page pt-[calc(var(--spacing-header)+var(--spacing-xl))] pb-2xl">
+    <div className={PAGE_CLASS}>
       <header className="flex flex-col gap-s">
         <SectionLabel>Reservations</SectionLabel>
         <h1 className="display-type text-step-5">Reserve a seat</h1>
@@ -174,13 +211,19 @@ export function ReservePage() {
 
       <div className="mt-xl grid gap-xl lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:gap-2xl">
         <div className="flex min-w-0 flex-col gap-l">
+          {/* Errors that moved the visitor sit above the step they need to fix. */}
+          {state.step !== 3 && banner}
           <StepTransition step={state.step}>{stepBody}</StepTransition>
           <SummaryDisclosure state={state} mission={mission} className="lg:hidden" />
+          {state.step === 3 && banner}
           <ActionBar
             state={state}
             availabilityTrusted={availabilityTrusted}
+            canConfirm={mission !== undefined}
+            slow={slow}
             onBack={() => goTo((state.step - 1) as Step)}
             onNext={() => goTo((state.step + 1) as Step)}
+            onConfirm={() => void submit()}
           />
         </div>
         <div className="hidden lg:block">

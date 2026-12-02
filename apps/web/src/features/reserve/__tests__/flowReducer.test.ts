@@ -107,7 +107,49 @@ describe("flowReducer", () => {
     });
     expect(state.guests).toEqual(guests);
     expect(state.contact).toEqual({ email: "ada@example.com" });
-    expect(isStepComplete(state, 2)).toBe(true);
+  });
+
+  it("guest details only count as complete when they pass the shared schema", () => {
+    const guests = [{ fullName: "Ada Lovelace", dateOfBirth: "1990-12-10" }];
+    const partial = flowReducer(createInitialState(), {
+      type: "saveDetails",
+      guests,
+      contact: { email: "ada@example.com" },
+    });
+    expect(isStepComplete(partial, 2)).toBe(false);
+    const complete = flowReducer(partial, { type: "saveDetails", guests, contact: CONTACT });
+    expect(isStepComplete(complete, 2)).toBe(true);
+    const blankSecond = flowReducer(complete, {
+      type: "saveDetails",
+      guests: [...guests, { fullName: "", dateOfBirth: "" }],
+      contact: CONTACT,
+    });
+    expect(isStepComplete(blankSecond, 2)).toBe(false);
+  });
+
+  it("submitError routes the visitor to the step that can fix it", () => {
+    const onReview: FlowState = { ...readyForReview(), status: "submitting" };
+    const fail = (error: ApiError) => flowReducer(onReview, { type: "submitError", error });
+
+    const detail = fail(
+      new ApiError(422, "INVALID", "Check", { "guests.0.dateOfBirth": "Too young" }),
+    );
+    expect(detail).toMatchObject({ step: 2, status: "error" });
+    expect(fail(new ApiError(422, "INVALID", "Check", { missionId: "Gone" })).step).toBe(0);
+    expect(fail(new ApiError(422, "INVALID", "Check", { cabin: "Bad" })).step).toBe(1);
+    expect(fail(new ApiError(409, "SOLD_OUT", "Sold out")).step).toBe(1);
+    expect(fail(new ApiError(0, "NETWORK", "offline")).step).toBe(3);
+    expect(fail(new ApiError(429, "RATE_LIMITED", "Slow down")).step).toBe(3);
+    expect(fail(new ApiError(422, "INVALID", "Check")).step).toBe(3);
+  });
+
+  it("navigating clears a submission error", () => {
+    const failed = flowReducer(
+      { ...readyForReview(), status: "submitting" },
+      { type: "submitError", error: new ApiError(409, "SOLD_OUT", "Sold out") },
+    );
+    const back = flowReducer(failed, { type: "goTo", step: 0 });
+    expect(back).toMatchObject({ step: 0, status: "idle", error: undefined });
   });
 
   it("tracks submission status", () => {
@@ -165,3 +207,21 @@ describe("flowReducer", () => {
     expect(flowReducer(state, { type: "reconcile", missions: MISSIONS })).toBe(state);
   });
 });
+
+const CONTACT = {
+  email: "ada@example.com",
+  phone: "+44 20 7946 0958",
+  country: "GB",
+  consent: true as const,
+};
+
+function readyForReview(): FlowState {
+  return {
+    ...createInitialState(),
+    missionId: MISSION_OPEN.id,
+    cabin: "orbit",
+    guests: [{ fullName: "Ada Lovelace", dateOfBirth: "1990-12-10" }],
+    contact: CONTACT,
+    step: 3,
+  };
+}

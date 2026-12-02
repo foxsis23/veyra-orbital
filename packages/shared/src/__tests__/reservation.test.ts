@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { makeReservationSchema, reservationInputSchema } from '../reservation'
+import { makeGuestDetailsSchema, makeReservationSchema, reservationInputSchema } from '../reservation'
 
 const MISSION = '8f14e45f-ceea-4e67-a5a1-0b7d9a1c2d3e'
 
@@ -138,5 +138,46 @@ describe('reservationInputSchema', () => {
     expect(
       reservationInputSchema.safeParse({ ...v, contact: { ...v.contact, notes: 'x'.repeat(501) } }).success,
     ).toBe(false)
+  })
+})
+
+describe('makeGuestDetailsSchema', () => {
+  const s = makeGuestDetailsSchema('2031-06-15')
+  const details = (dob = '1985-01-01') => {
+    const { guests, contact } = valid({ dob })
+    return { guests, contact }
+  }
+
+  test('accepts the guests and contact portion of a valid reservation', () => {
+    expect(s.safeParse(details()).success).toBe(true)
+  })
+
+  test('runs the age-at-departure rule', () => {
+    const r = s.safeParse(details('2013-06-16'))
+    expect(r.success).toBe(false)
+    if (!r.success)
+      expect(r.error.issues.map((i) => i.path)).toContainEqual(['guests', 0, 'dateOfBirth'])
+  })
+
+
+  test('uses readable messages', () => {
+    const r = s.safeParse({
+      guests: [{ fullName: 'A', dateOfBirth: '' }],
+      contact: { email: 'nope', phone: '12', country: '', consent: false },
+    })
+    expect(r.success).toBe(false)
+    if (!r.success) {
+      const byPath = Object.fromEntries(r.error.issues.map((i) => [i.path.join('.'), i.message]))
+      expect(byPath['guests.0.fullName']).toBe('Enter at least 2 characters')
+      expect(byPath['guests.0.dateOfBirth']).toBe('Enter a valid date of birth')
+      expect(byPath['contact.email']).toBe('Enter a valid email address')
+      expect(byPath['contact.phone']).toBe('Enter a valid phone number')
+      expect(byPath['contact.country']).toBe('Select your country')
+      expect(byPath['contact.consent']).toBe('Please confirm to continue')
+    }
+  })
+
+  test('throws on an invalid departure date', () => {
+    expect(() => makeGuestDetailsSchema('nope')).toThrow()
   })
 })

@@ -32,3 +32,10 @@ Running log of prompts, Claude mistakes, and fixes, appended after each task.
 ## Task 8
 
 - My mutation-check script restored files with `git checkout -- .`, which would also have reverted the uncommitted `ReservePage.tsx` rewrite; the permission classifier blocked it. Redid the checks with per-file backups in a scratch directory (each of four mutations failed exactly one test).
+
+## Task 9
+
+- Ran Prettier over `packages/shared/src`, which reformatted five untouched files to the root style (that package keeps its own no-semicolon style). Reverted those files and kept the edit inside the package's existing style.
+- Debounced draft autosave lost the last ~400 ms of typing on refresh. Tests passed; the Playwright refresh check caught it (consent was unticked after reload). Fixed it by flushing on `pagehide` and writing that draft to sessionStorage synchronously.
+- The first double-submit test clicked twice with `fireEvent`. React re-renders between the clicks, so the button is already disabled, and the test still passed with the ref lock removed. Now both clicks run inside a single `act`, and the test fails without the lock.
+- The guest-count switch used `max-w-xs`, which the trimmed theme doesn't define, so the segmented control collapsed. Separately, the reference code wrapped at the hyphen at 375px. Both were caught in screenshots: the switch now uses `w-fit`, and the reference has viewport-capped type with `nowrap`.
