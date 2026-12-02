@@ -34,17 +34,28 @@ const POSTERS = [
     t: 0,
     quality: 88,
   },
+  // The Station chapter: the station close up, back-lit by a sunrise on the limb (?scene=station).
+  {
+    preset: "hero",
+    scene: "station",
+    name: "journey-station",
+    width: 1600,
+    height: 1000,
+    scale: 2,
+    t: 0,
+    quality: 90,
+  },
 ];
 
 async function capture(
   browser,
-  { preset, name = `earth-poster-${preset}`, width, height, t, quality, scale = 1 },
+  { preset, scene = "", name = `earth-poster-${preset}`, width, height, t, quality, scale = 1 },
 ) {
   const page = await browser.newPage({
     viewport: { width: width / scale, height: height / scale },
     deviceScaleFactor: 2 * scale,
   });
-  await page.goto(`${BASE_URL}/scripts/earth-capture/?preset=${preset}&t=${t}`);
+  await page.goto(`${BASE_URL}/scripts/earth-capture/?preset=${preset}&t=${t}&scene=${scene}`);
   await page.waitForFunction(() => window.__earthReady === true, null, { timeout: 60_000 });
   const png = await page.screenshot();
   await page.close();

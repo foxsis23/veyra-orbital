@@ -9,6 +9,7 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import EarthScene from "../../src/features/earth/EarthScene";
 import type { EarthPreset } from "../../src/features/earth/presets";
+import { StationCloseUp } from "./StationCloseUp";
 
 declare global {
   interface Window {
@@ -43,11 +44,15 @@ function Capture() {
   );
 }
 
+const markReady = () => {
+  window.__earthReady = true;
+};
+
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <Capture />
+      {params.get("scene") === "station" ? <StationCloseUp onReady={markReady} /> : <Capture />}
     </StrictMode>,
   );
 }

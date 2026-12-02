@@ -19,7 +19,7 @@ const WING_Z = [-0.2, 0.2] as const;
 const RADIATOR_X = [-0.17, 0.17] as const;
 
 /** Truss, pressurised modules and solar wings from primitives, ~1 unit wide. */
-function StationModel() {
+export function StationModel() {
   return (
     <group>
       <mesh>
