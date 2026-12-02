@@ -71,6 +71,33 @@ async function waitForLockWaiters(n: number): Promise<void> {
   }
 }
 
+/**
+ * Sets orbit capacity to 1 on each mission and holds those inventory row locks from a separate
+ * transaction while the requests start, so they are guaranteed to be in flight together and
+ * queue on the locks. Releases once all wait (or after the poll timeout), then restores capacity.
+ */
+async function raceForLastOrbitCabin<T>(ids: string[], fire: () => Promise<T>[]): Promise<T[]> {
+  for (const id of ids) await setOrbitCapacity(id, 1);
+  const blocker = await db.pool.connect();
+  try {
+    await blocker.query("BEGIN");
+    await blocker.query(
+      `SELECT 1 FROM mission_cabins WHERE mission_id = ANY($1::uuid[])
+         AND cabin_type_id = (SELECT id FROM cabin_types WHERE slug = 'orbit') FOR UPDATE`,
+      [ids],
+    );
+    const requests = fire();
+    const pending = Promise.all(requests);
+    await waitForLockWaiters(requests.length);
+    await blocker.query("COMMIT");
+    return await pending;
+  } finally {
+    await blocker.query("ROLLBACK").catch(() => undefined); // no-op after COMMIT
+    blocker.release();
+    for (const id of ids) await setOrbitCapacity(id, 50);
+  }
+}
+
 beforeEach(async () => {
   await db.reset();
   app = buildApp({
@@ -196,34 +223,35 @@ describe("POST /api/reservations", () => {
 
   it("concurrent requests for last cabin: one succeeds, one 409", async () => {
     const body = await validBody();
-    await setOrbitCapacity(body.missionId, 1);
-    // Hold the inventory row lock so both requests are guaranteed to be in flight together
-    // and contend for it; without FOR UPDATE they would both read count 0 and both insert.
-    const blocker = await db.pool.connect();
-    try {
-      await blocker.query("BEGIN");
-      await blocker.query(
-        `SELECT 1 FROM mission_cabins WHERE mission_id = $1
-           AND cabin_type_id = (SELECT id FROM cabin_types WHERE slug = 'orbit') FOR UPDATE`,
-        [body.missionId],
-      );
-      const pending = Promise.all([post(body), post(body)]);
-      await waitForLockWaiters(2);
-      await blocker.query("COMMIT");
-      const results = await pending;
-      expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409]);
-      expect(await reservationCount()).toBe(1);
-    } finally {
-      await blocker.query("ROLLBACK").catch(() => undefined); // no-op after COMMIT
-      blocker.release();
-      await setOrbitCapacity(body.missionId, 50);
-    }
+    const results = await raceForLastOrbitCabin([body.missionId], () => [post(body), post(body)]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+    expect(await reservationCount()).toBe(1);
   });
 
-  it("concurrent requests with the same Idempotency-Key create one reservation", async () => {
+  it("concurrent same-key requests for last cabin: original + replay, never 409", async () => {
+    // Both requests pass the pre-lock idempotency check, then queue on the row lock; the
+    // second must find the first's reservation after acquiring the lock, not see "sold out".
     const key = randomUUID();
     const body = await validBody();
-    const results = await Promise.all([post(body, key), post(body, key)]);
+    const results = await raceForLastOrbitCabin([body.missionId], () => [
+      post(body, key),
+      post(body, key),
+    ]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 201]);
+    expect(results[0]!.json().data.reference).toBe(results[1]!.json().data.reference);
+    expect(await reservationCount()).toBe(1);
+  });
+
+  it("concurrent same-key requests for different missions: one created, one replayed", async () => {
+    // Different inventory rows, so no shared lock: the duplicate is caught by the unique
+    // index on idempotency_key and the loser returns the winner's reservation.
+    const key = randomUUID();
+    const a = await validBody();
+    const b = await validBody("VO-036");
+    const results = await raceForLastOrbitCabin([a.missionId, b.missionId], () => [
+      post(a, key),
+      post(b, key),
+    ]);
     expect(results.map((r) => r.statusCode).sort()).toEqual([200, 201]);
     expect(results[0]!.json().data).toEqual(results[1]!.json().data);
     expect(await reservationCount()).toBe(1);
@@ -249,6 +277,29 @@ describe("POST /api/reservations", () => {
       expect((await post(body)).statusCode).toBe(201);
     }
     const sixth = await post(body);
+    expect(sixth.statusCode).toBe(429);
+    expect(sixth.json().error.code).toBe("RATE_LIMITED");
+  });
+});
+
+describe("rate limit behind a proxy", () => {
+  it("spoofed X-Forwarded-For values from one client still hit 429 on the 6th", async () => {
+    await app.close();
+    app = buildApp({ pool: db.pool, corsOrigins: [] }); // default limit 5, 1 trusted hop
+    const body = await validBody();
+    // The client controls everything left of the entry the trusted proxy appends.
+    const send = (i: number) =>
+      app.inject({
+        method: "POST",
+        url: "/api/reservations",
+        headers: {
+          "idempotency-key": randomUUID(),
+          "x-forwarded-for": `10.0.0.${i}, 203.0.113.7`,
+        },
+        payload: body as unknown as Record<string, unknown>,
+      });
+    for (let i = 1; i <= 5; i++) expect((await send(i)).statusCode).toBe(201);
+    const sixth = await send(6);
     expect(sixth.statusCode).toBe(429);
     expect(sixth.json().error.code).toBe("RATE_LIMITED");
   });

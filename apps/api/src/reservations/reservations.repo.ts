@@ -62,12 +62,20 @@ async function findByIdempotencyKey(
     : null;
 }
 
-/** Locks the mission/cabin inventory row and fails with 409 when no cabins remain. */
-async function lockAvailableCabin(
+interface LockedInventory {
+  cabinTypeId: string;
+  capacity: number;
+}
+
+/**
+ * Locks the mission/cabin inventory row (`FOR UPDATE`) so concurrent bookings of the same
+ * cabin type serialize until this transaction ends.
+ */
+async function lockInventory(
   client: PoolClient,
   missionId: string,
   cabin: CabinSlug,
-): Promise<string> {
+): Promise<LockedInventory> {
   const { rows } = await client.query<{ cabin_type_id: string; capacity: number }>(
     `SELECT mc.cabin_type_id, mc.capacity
      FROM mission_cabins mc
@@ -82,14 +90,22 @@ async function lockAvailableCabin(
       cabin: "This cabin is not available on the selected mission",
     });
   }
-  const { rows: counted } = await client.query<{ n: number }>(
+  return { cabinTypeId: inventory.cabin_type_id, capacity: inventory.capacity };
+}
+
+/** Fails with 409 when the locked inventory has no cabins left. */
+async function assertCabinAvailable(
+  client: PoolClient,
+  missionId: string,
+  inventory: LockedInventory,
+): Promise<void> {
+  const { rows } = await client.query<{ n: number }>(
     "SELECT COUNT(*)::int AS n FROM reservations WHERE mission_id = $1 AND cabin_type_id = $2",
-    [missionId, inventory.cabin_type_id],
+    [missionId, inventory.cabinTypeId],
   );
-  if ((counted[0]?.n ?? 0) >= inventory.capacity) {
+  if ((rows[0]?.n ?? 0) >= inventory.capacity) {
     throw new AppError(409, "SOLD_OUT", "This cabin is sold out for the selected mission.");
   }
-  return inventory.cabin_type_id;
 }
 
 /** Inserts the reservation row, regenerating the reference on collision (savepoint per try). */
@@ -164,16 +180,24 @@ export async function createReservation(
   let brokenConnection: Error | undefined;
   try {
     await client.query("BEGIN");
-    const existing = await findByIdempotencyKey(client, idempotencyKey);
-    if (existing) {
+    const replay = async (): Promise<CreateReservationResult | null> => {
+      const existing = await findByIdempotencyKey(client, idempotencyKey);
+      if (!existing) return null;
       await client.query("COMMIT");
       return { created: false, reservation: existing };
-    }
-    const cabinTypeId = await lockAvailableCabin(client, input.missionId, input.cabin);
+    };
+    const early = await replay();
+    if (early) return early;
+    const inventory = await lockInventory(client, input.missionId, input.cabin);
+    // Re-check after the lock: a same-key request we queued behind may have just committed,
+    // and its reservation must be replayed rather than counted against us as "sold out".
+    const afterLock = await replay();
+    if (afterLock) return afterLock;
+    await assertCabinAvailable(client, input.missionId, inventory);
     const reservationId = await insertReservation(
       client,
       input,
-      cabinTypeId,
+      inventory.cabinTypeId,
       idempotencyKey,
       options.rand,
     );

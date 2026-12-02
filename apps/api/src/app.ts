@@ -4,6 +4,7 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
 import { fail, ok } from "./http/envelope.js";
+import { DEFAULT_TRUST_PROXY_HOPS } from "./config.js";
 import { installErrorHandling } from "./http/errors.js";
 import { registerMissionRoutes } from "./missions/missions.routes.js";
 import {
@@ -17,14 +18,19 @@ export interface AppDeps {
   logger?: FastifyServerOptions["logger"];
   /** Max POST /api/reservations per IP per minute (default 5). */
   reservationRateLimit?: number;
+  /** Reverse proxies in front of the API whose X-Forwarded-For entries are trusted (default 1). */
+  trustProxyHops?: number;
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
+  const trustedHops = deps.trustProxyHops ?? DEFAULT_TRUST_PROXY_HOPS;
   const app = Fastify({
     logger: deps.logger ?? false,
     bodyLimit: 16 * 1024,
-    // Behind the hosting proxy: use X-Forwarded-For so rate limits apply per client IP.
-    trustProxy: true,
+    // Trust only the configured number of proxy hops (same as proxy-addr's numeric form, which
+    // Fastify's types omit). `true` would take the left-most X-Forwarded-For entry, which the
+    // client controls, making per-IP rate limits bypassable.
+    trustProxy: (_address: string, hop: number) => hop < trustedHops,
   });
 
   installErrorHandling(app);

@@ -1,5 +1,6 @@
 import { createPool } from "./db/pool.js";
 import { buildApp } from "./app.js";
+import { parseTrustProxyHops } from "./config.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -22,8 +23,16 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  let trustProxyHops: number;
+  try {
+    trustProxyHops = parseTrustProxyHops(process.env.TRUST_PROXY_HOPS);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+
   const pool = createPool(databaseUrl);
-  const app = buildApp({ pool, corsOrigins, logger: { level: "info" } });
+  const app = buildApp({ pool, corsOrigins, trustProxyHops, logger: { level: "info" } });
 
   let closing = false;
   const shutdown = async (signal: string): Promise<void> => {
