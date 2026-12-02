@@ -6,15 +6,23 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsup",
+    "start": "node dist/server.js",
     "db:migrate": "tsx src/db/migrate.ts"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
     "@veyra/shared": "workspace:*",
+    "fastify": "^5.12.8",
     "pg": "^8.13.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/pg": "^8.11.10",
+    "tsup": "^9.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
