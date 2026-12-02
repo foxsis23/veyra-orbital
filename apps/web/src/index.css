@@ -97,3 +97,60 @@
   margin-inline: auto;
   padding-inline: var(--spacing-gutter);
 }
+
+/*
+ * Hero opening (CSS, not JS, so the poster gets it on first paint).
+ * Under reduced motion the base-layer rule above clamps these to 1ms: the end
+ * state shows immediately.
+ */
+@layer components {
+  /* Deep space first: the scene emerges from black. */
+  .hero-veil {
+    opacity: 0;
+    animation: hero-veil 1600ms var(--ease-in-out-quart) both;
+  }
+
+  /* Warm dawn glow over the limb's sunlit right side; brightens after the veil lifts. */
+  .hero-glow {
+    background: radial-gradient(
+      ellipse 55% 38% at 78% 72%,
+      rgb(230 201 146 / 0.2),
+      rgb(230 201 146 / 0.06) 45%,
+      transparent 72%
+    );
+    mix-blend-mode: screen;
+    animation: hero-glow 2400ms var(--ease-out-quint) 700ms both;
+  }
+
+  /* A slow pulse travelling down the scroll cue. */
+  .hero-scroll-line {
+    animation: hero-scroll-line 2400ms var(--ease-in-out-quart) 2s infinite both;
+  }
+}
+
+@keyframes hero-veil {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-glow {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hero-scroll-line {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(200%);
+  }
+}

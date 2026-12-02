@@ -69,7 +69,8 @@ export function RevealText({
       <span className="sr-only">{text}</span>
       <m.span aria-hidden="true" className="block" initial="hidden" {...play}>
         {split.map((line, index) => (
-          <span key={`${index}-${line}`} className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
+          // Padding (cancelled by the negative margin) keeps long display descenders out of the mask.
+          <span key={`${index}-${line}`} className="-mb-[0.24em] block overflow-hidden pb-[0.24em]">
             <m.span className="block" variants={lineVariants} custom={{ index, delay }}>
               {line}
             </m.span>

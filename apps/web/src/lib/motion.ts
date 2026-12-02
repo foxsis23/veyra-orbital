@@ -66,6 +66,8 @@ export function useLenis(enabled: boolean): void {
           duration: DURATION.slow,
           easing: lenisEasing,
           smoothWheel: true,
+          // In-page links (`href="#journey"`) glide instead of jumping.
+          anchors: true,
         });
         const offScroll = lenis.on("scroll", () => ScrollTrigger.update());
         const tick = (time: number) => lenis.raf(time * 1000);

@@ -47,3 +47,9 @@ Running log of prompts, Claude mistakes, and fixes, appended after each task.
 - The atmosphere used `AdditiveBlending`, which also writes alpha into the transparent canvas, so a dark ring showed around the glow over the page background. Replaced it with custom blending that adds colour and leaves destination alpha alone. I only saw this in a screenshot.
 - The "chunk fails to load" test passed for the wrong reason: `React.lazy` cached the fake scene that an earlier test had resolved. Each test now imports `LazyEarth` fresh. I also mutation-checked both gates (reduced motion and `canRender3D`): removing either one fails exactly one test.
 - Hotspot rings were cut in half because a flat billboard intersects the curved globe under the depth test. Markers now skip the depth test and hide themselves past the limb. I also tuned the sun glint down: with the Pacific facing the camera it was a blown-out white disc, which the Atlantic view had hidden.
+
+## Task 11
+
+- The first hero screenshots showed the tails of "y" and "g" cut off flat. RevealText's line mask only padded 0.12em, which is less than Bodoni Moda's descender. Raised it to 0.24em (the negative margin cancels it, so layout is unchanged).
+- The CSS veil that is supposed to open on deep space used an ease-out curve, so it had mostly lifted within about 300 ms and the "space first, then the limb" beat was lost. Only the 0.3 s frame of the 3-frame sequence showed this. Switched to an in-out ease over 1.6 s and delayed the glow.
+- At 375 px the copy ran into the limb, and the secondary CTA sat on top of the atmosphere. Fixed by making the Earth layer 116% tall below `md` (the limb drops; poster and canvas share the layer, so there is no shift) and capping the headline at 11.4vw so "Sixteen sunrises" stays on one line.
