@@ -6,7 +6,7 @@ const db = withTestDb();
 
 describe("migrations", () => {
   beforeAll(async () => {
-    await db.pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+    await db.resetSchema();
   });
 
   it("migrate applies once and is idempotent", async () => {
@@ -65,5 +65,11 @@ describe("migrations", () => {
       "SELECT count(*)::int AS n FROM reservations",
     );
     expect(rows[0]?.n).toBe(0);
+  });
+});
+
+describe("test DB safety guard", () => {
+  it("refuses a non-_test database url", () => {
+    expect(() => withTestDb("postgres://veyra:veyra@localhost:5432/veyra")).toThrow(/_test/);
   });
 });

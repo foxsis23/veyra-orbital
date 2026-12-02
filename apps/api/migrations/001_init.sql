@@ -41,6 +41,5 @@ CREATE TABLE reservation_guests (
   position smallint NOT NULL CHECK (position BETWEEN 1 AND 2),
   full_name text NOT NULL,
   date_of_birth date NOT NULL,
-  PRIMARY KEY (reservation_id, position),
-  UNIQUE (reservation_id, position)
+  PRIMARY KEY (reservation_id, position)
 );

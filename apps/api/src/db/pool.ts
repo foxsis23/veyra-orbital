@@ -9,5 +9,9 @@ const types = {
 };
 
 export function createPool(url: string): pg.Pool {
-  return new pg.Pool({ connectionString: url, types });
+  const pool = new pg.Pool({ connectionString: url, types });
+  pool.on("error", (err) => {
+    console.error("Unexpected idle Postgres client error:", err.message);
+  });
+  return pool;
 }

@@ -37,7 +37,7 @@ export async function migrate(pool: Pool): Promise<string[]> {
         await client.query("INSERT INTO schema_migrations (filename) VALUES ($1)", [file]);
         await client.query("COMMIT");
       } catch (err) {
-        await client.query("ROLLBACK");
+        await client.query("ROLLBACK").catch(() => undefined);
         throw new Error(
           `Migration ${file} failed: ${err instanceof Error ? err.message : String(err)}`,
         );
