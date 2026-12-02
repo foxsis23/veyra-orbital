@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../../lib/api";
-import { createInitialState, flowReducer, isStepComplete, type FlowState } from "../flowReducer";
+import {
+  clampStep,
+  createInitialState,
+  flowReducer,
+  isStepComplete,
+  type FlowState,
+} from "../flowReducer";
 import { MISSION_NO_ORBIT, MISSION_OPEN, MISSION_SOLD_OUT, MISSIONS } from "./fixtures";
 
 function withMission(state: FlowState = createInitialState()): FlowState {
@@ -73,6 +79,23 @@ describe("flowReducer", () => {
     expect(flowReducer(onGuests, { type: "goTo", step: 3 })).toBe(onGuests);
     // Going back is always allowed.
     expect(flowReducer(onGuests, { type: "goTo", step: 0 }).step).toBe(0);
+  });
+
+  it("goTo always allows going back, even from an inconsistent step", () => {
+    const stranded: FlowState = { ...createInitialState(), step: 3 };
+    expect(flowReducer(stranded, { type: "goTo", step: 2 }).step).toBe(2);
+    expect(flowReducer(stranded, { type: "goTo", step: 0 }).step).toBe(0);
+  });
+
+  it("clampStep lowers a step to the highest one the data can reach", () => {
+    const blank = createInitialState();
+    expect(clampStep({ ...blank, step: 3 }).step).toBe(0);
+    const mission = withMission(blank);
+    expect(clampStep({ ...mission, step: 2 }).step).toBe(1);
+    const cabin = flowReducer(mission, { type: "selectCabin", cabin: orbitOf() });
+    expect(clampStep({ ...cabin, step: 3 }).step).toBe(2);
+    const onCabin = { ...cabin, step: 1 as const };
+    expect(clampStep(onCabin)).toBe(onCabin);
   });
 
   it("saveDetails stores guests and contact", () => {

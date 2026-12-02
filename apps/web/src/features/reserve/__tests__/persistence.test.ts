@@ -35,6 +35,16 @@ describe("persistence", () => {
     expect(loadPersisted()).toBeNull();
   });
 
+  it("clamps a restored step that its data cannot reach", () => {
+    const stranded = { ...createInitialState(), step: 3 };
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, state: stranded }));
+    expect(loadPersisted()?.step).toBe(0);
+
+    const noCabin = { ...createInitialState(), missionId: "m-1", step: 2 };
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, state: noCabin }));
+    expect(loadPersisted()?.step).toBe(1);
+  });
+
   it("survives storage that throws", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("denied");

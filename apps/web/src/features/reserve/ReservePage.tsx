@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { SectionLabel } from "../../components/ui/SectionLabel";
 import { EASE_IN_OUT_QUART, EASE_OUT_EXPO, useReducedMotion } from "../../lib/motion";
-import { isStepComplete, type FlowState, type Step } from "./flowReducer";
+import { flowReducer, isStepComplete, type FlowState, type Step } from "./flowReducer";
 import { Stepper } from "./Stepper";
 import { CabinStep } from "./steps/CabinStep";
 import { MissionStep } from "./steps/MissionStep";
@@ -18,6 +18,7 @@ const NEXT_HINT: Partial<Record<Step, string>> = {
   0: "Select a departure to continue",
   1: "Select a cabin to continue",
 };
+const AVAILABILITY_HINT = "Waiting for live availability";
 
 const stepMotion = {
   initial: { opacity: 0, y: 14 },
@@ -39,17 +40,27 @@ function StepTransition({ step, children }: { step: Step; children: ReactNode })
 
 function ActionBar({
   state,
+  availabilityTrusted,
   onBack,
   onNext,
 }: {
   state: FlowState;
+  /** Missions loaded and the selection reconciled against them. */
+  availabilityTrusted: boolean;
   onBack: () => void;
   onNext: () => void;
 }) {
   const { step } = state;
   const busy = state.status === "submitting";
-  const canContinue = isStepComplete(state, step) && !busy;
-  const hint = canContinue ? undefined : NEXT_HINT[step];
+  // Date and cabin choices only count once checked against live availability.
+  const waitingForAvailability = step <= 1 && !availabilityTrusted;
+  const complete = isStepComplete(state, step);
+  const canContinue = complete && !busy && !waitingForAvailability;
+  const hint = canContinue
+    ? undefined
+    : complete && waitingForAvailability
+      ? AVAILABILITY_HINT
+      : NEXT_HINT[step];
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-s border-t border-line pt-m">
@@ -61,9 +72,9 @@ function ActionBar({
         <span aria-hidden="true" />
       )}
       {step < 3 && (
-        <div className="flex items-center gap-s">
+        <div className="flex flex-col-reverse items-end gap-2xs sm:flex-row sm:items-center sm:gap-s">
           {hint && (
-            <p id="reserve-next-hint" className="hidden text-step--1 text-ink-faint sm:block">
+            <p id="reserve-next-hint" className="text-right text-step--1 text-ink-faint">
               {hint}
             </p>
           )}
@@ -105,6 +116,10 @@ export function ReservePage() {
   useEffect(() => {
     if (loaded) dispatch({ type: "reconcile", missions: loaded });
   }, [loaded, dispatch]);
+
+  // Pure check: true only when reconciling against the loaded missions would change nothing.
+  const availabilityTrusted =
+    loaded !== undefined && flowReducer(state, { type: "reconcile", missions: loaded }) === state;
 
   const mission = loaded?.find((candidate) => candidate.id === state.missionId);
 
@@ -163,6 +178,7 @@ export function ReservePage() {
           <SummaryDisclosure state={state} mission={mission} className="lg:hidden" />
           <ActionBar
             state={state}
+            availabilityTrusted={availabilityTrusted}
             onBack={() => goTo((state.step - 1) as Step)}
             onNext={() => goTo((state.step + 1) as Step)}
           />

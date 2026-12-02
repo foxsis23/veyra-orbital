@@ -1,5 +1,5 @@
 import type { Contact, Guest } from "@veyra/shared";
-import { isCabinSlug, isStep, type FlowState } from "./flowReducer";
+import { clampStep, isCabinSlug, isStep, type FlowState } from "./flowReducer";
 
 export const STORAGE_KEY = "veyra.reserve";
 const VERSION = 1;
@@ -52,7 +52,8 @@ export function loadPersisted(): FlowState | null {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.v !== VERSION) return null;
     const state = parseState(parsed.state);
-    return state ? { ...state, status: "idle" } : null;
+    // A well-formed payload can still claim a step its data can't support.
+    return state ? clampStep({ ...state, status: "idle" }) : null;
   } catch {
     return null;
   }

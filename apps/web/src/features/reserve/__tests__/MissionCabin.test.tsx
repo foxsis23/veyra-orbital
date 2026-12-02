@@ -179,6 +179,30 @@ describe("Reserve flow: mission and cabin", () => {
     expect(nextButton()).toBeEnabled();
   });
 
+  it("keeps Continue disabled until restored choices are checked against loaded availability", async () => {
+    let state = createInitialState();
+    state = flowReducer(state, { type: "selectMission", mission: MISSION_OPEN });
+    state = flowReducer(state, { type: "goTo", step: 1 });
+    state = flowReducer(state, { type: "selectCabin", cabin: MISSION_OPEN.cabins[1]! });
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, state }));
+    getMissions.mockRejectedValueOnce(new ApiError(0, "NETWORK", "offline"));
+
+    renderAt();
+    const alert = await screen.findByRole("alert");
+    expect(nextButton()).toBeDisabled();
+    expect(screen.getByText(/availability/i)).toBeInTheDocument();
+
+    fireEvent.click(within(alert).getByRole("button", { name: /try again/i }));
+    await screen.findByRole("radiogroup", { name: /choose your cabin/i });
+    expect(nextButton()).toBeEnabled();
+  });
+
+  it("shows why Continue is disabled", async () => {
+    renderAt();
+    await missionGroup();
+    expect(nextButton()).toHaveAccessibleDescription(/select a departure to continue/i);
+  });
+
   it("drops a restored mission that has since sold out", async () => {
     let state = createInitialState();
     state = flowReducer(state, { type: "selectMission", mission: MISSION_OPEN });

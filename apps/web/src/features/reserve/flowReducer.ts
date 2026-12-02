@@ -104,6 +104,13 @@ export function canReach(state: FlowState, target: Step): boolean {
   return true;
 }
 
+/** Lower `step` to the furthest step the selection actually supports (e.g. restored data). */
+export function clampStep(state: FlowState): FlowState {
+  let step = state.step;
+  while (step > 0 && !canReach(state, step)) step = (step - 1) as Step;
+  return step === state.step ? state : { ...state, step };
+}
+
 function reconcile(state: FlowState, missions: readonly MissionDTO[]): FlowState {
   if (state.missionId === undefined) return state;
   const mission = missions.find((candidate) => candidate.id === state.missionId);
@@ -139,7 +146,9 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
     case "saveDetails":
       return { ...state, guests: action.guests, contact: action.contact };
     case "goTo":
-      if (action.step === state.step || !canReach(state, action.step)) return state;
+      if (action.step === state.step) return state;
+      // Back is always allowed; forward only through completed steps.
+      if (action.step > state.step && !canReach(state, action.step)) return state;
       return { ...state, step: action.step };
     case "submitStart":
       return { ...state, status: "submitting", error: undefined };
