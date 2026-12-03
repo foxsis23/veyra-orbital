@@ -290,3 +290,208 @@ export const STATION: StationContent = {
     ],
   },
 };
+
+/* ---------- Mission tiers (spec 7.4 item 5) ---------- */
+
+/**
+ * A tier is a cabin class. Name and price live on the cabin (STATION.cabins);
+ * a tier only adds what the week includes, so the two can never disagree.
+ */
+export interface Tier {
+  readonly slug: CabinSlug;
+  readonly tagline: string;
+  /** "Everything in <lower tier>, plus", for every tier above the first. */
+  readonly inherits?: string;
+  readonly inclusions: readonly string[];
+}
+
+export interface TiersContent {
+  readonly title: string;
+  readonly headline: { readonly text: string; readonly lines: readonly string[] };
+  readonly intro: string;
+  /** Quiet marker on the featured (middle) tier. */
+  readonly featuredLabel: string;
+  readonly featured: CabinSlug;
+  readonly labels: {
+    readonly priceFrom: string;
+    readonly included: string;
+    readonly reserve: (tierName: string) => string;
+  };
+  readonly note: string;
+  readonly items: readonly Tier[];
+}
+
+export const TIERS: TiersContent = {
+  title: "Mission tiers",
+  headline: {
+    text: "One mission. Three ways to spend it.",
+    lines: ["One mission.", "Three ways to spend it."],
+  },
+  intro:
+    "Every guest flies the same seven-night mission with the same crew. What changes is the room, the window, and how much of the day is yours alone.",
+  featuredLabel: "Most chosen",
+  featured: "orbit",
+  labels: {
+    priceFrom: "From",
+    included: "Included",
+    reserve: (tierName) => `Reserve ${tierName}`,
+  },
+  note: "Prices per cabin, up to two guests. Nothing is charged at reservation.",
+  items: [
+    {
+      slug: "ascent",
+      tagline: "The full week in orbit, in a private berth.",
+      inclusions: [
+        "Seven nights aboard, 112 orbits of the Earth",
+        "Private berth with an Earth-facing window",
+        "Six weeks of preparation, ten days of it with the crew",
+        "Launch, docking and return on a crewed capsule",
+        "All meals aboard, prepared by the station chef",
+        "Open hours in the shared observation lounge",
+        "Flight surgeon on call from training to recovery",
+      ],
+    },
+    {
+      slug: "orbit",
+      tagline: "A suite with a window the width of the room.",
+      inherits: "Everything in Ascent, plus",
+      inclusions: [
+        "Separate sleeping and living areas, 16 m²",
+        "A 2.4 m panoramic window on the Earth-facing ring",
+        "Water-mist shower in a private washroom",
+        "Dinner served in the suite on request",
+        "A reserved cupola hour every day",
+        "First choice of departure date",
+      ],
+    },
+    {
+      slug: "zenith",
+      tagline: "The crown module, and the planet directly below.",
+      inherits: "Everything in Orbit, plus",
+      inclusions: [
+        "Two levels across 28 m²",
+        "A private seven-window cupola for two",
+        "A dedicated crew host for the whole stay",
+        "Private dining, the menu planned with you before launch",
+        "A seat in the airlock gallery for every spacewalk",
+        "A recovery residence for the week after splashdown",
+      ],
+    },
+  ],
+};
+
+/* ---------- FAQ (spec 7.4 item 6) ---------- */
+
+export interface FaqItem {
+  readonly id: string;
+  readonly question: string;
+  readonly answer: string;
+}
+
+export interface FaqContent {
+  readonly title: string;
+  readonly headline: string;
+  readonly intro: string;
+  readonly items: readonly FaqItem[];
+}
+
+export const FAQ: FaqContent = {
+  title: "Questions",
+  headline: "Before you go.",
+  intro: "What guests ask most before they reserve, answered plainly.",
+  items: [
+    {
+      id: "training",
+      question: "Do I need astronaut training?",
+      answer:
+        "Not an astronaut's, but yes. Preparation runs for six weeks before launch: reading and a weekly fitness check-in at home, then ten days with the crew at the training centre. You ride the centrifuge to feel launch loads, rehearse emergencies in a full-scale capsule, and learn to eat, wash and sleep without gravity.",
+    },
+    {
+      id: "health",
+      question: "What are the health requirements?",
+      answer:
+        "A medical screening with our flight surgeons about four months before departure: cardiology, bloodwork, a balance assessment and a centrifuge test. Many well-managed conditions, such as controlled blood pressure, are assessed case by case rather than ruled out. If you are not cleared to fly, anything you have paid is returned in full.",
+    },
+    {
+      id: "safety",
+      question: "How safe is the flight?",
+      answer:
+        "The capsule carries a launch escape system that is armed from the pad until orbit. Two return vehicles stay docked to the station at all times, so every person aboard has a seat home within the hour. Each flight has a professional commander and flight engineer, and the vehicle completed its full programme of uncrewed and crewed test flights before the first guest flew.",
+    },
+    {
+      id: "packing",
+      question: "What should I pack?",
+      answer:
+        "Very little. Flight clothing, sleepwear, toiletries and soft shoes are provided and fitted during training. Each guest may bring up to 4 kg of personal items: photographs, a book, a small keepsake. Cameras are welcome; the crew checks batteries and mounts before launch.",
+    },
+    {
+      id: "connectivity",
+      question: "Can I stay connected on board?",
+      answer:
+        "Yes. A laser link gives the station continuous broadband for messages and video calls home. Every cabin has a quiet mode that holds everything until you ask for it, and most guests use it more than they expected to.",
+    },
+    {
+      id: "insurance",
+      question: "Is insurance included?",
+      answer:
+        "Every reservation includes accident and medical cover for spaceflight, from the first day of training until thirty days after splashdown. We provide the flight documentation your own insurers and advisers will ask for, and recommend reviewing existing life cover with them.",
+    },
+    {
+      id: "cancellations",
+      question: "What if I need to cancel?",
+      answer:
+        "Nothing is charged when you reserve. A deposit secures your cabin once you are medically cleared, and it is fully refundable until 90 days before launch. If we move or cancel a departure, you choose a new date or a full refund.",
+    },
+    {
+      id: "age",
+      question: "Are there age limits?",
+      answer:
+        "Every guest must be between 18 and 80 years old on the day of departure. Beyond that, the medical screening decides, not the date of birth. Up to two guests share a cabin, and both meet the same requirements.",
+    },
+  ],
+};
+
+/* ---------- Footer (spec 7.4 item 7) ---------- */
+
+export interface FooterLinkGroup {
+  readonly title: string;
+  readonly links: readonly CtaLink[];
+}
+
+export interface FooterContent {
+  readonly wordmark: string;
+  readonly closing: string;
+  readonly cta: CtaLink;
+  readonly groups: readonly FooterLinkGroup[];
+  readonly legal: string;
+  readonly credit: { readonly label: string; readonly href: string };
+}
+
+export const FOOTER: FooterContent = {
+  wordmark: "Veyra Orbital",
+  closing: "The Earth turns beneath the window sixteen times a day. Your seat is waiting.",
+  cta: { label: "Reserve a seat", href: "/reserve" },
+  groups: [
+    {
+      title: "The mission",
+      links: [
+        { label: "The journey", href: "#journey" },
+        { label: "The station", href: "#station" },
+        { label: "Orbit explorer", href: "#explorer" },
+      ],
+    },
+    {
+      title: "Plan",
+      links: [
+        { label: "Mission tiers", href: "#tiers" },
+        { label: "Questions", href: "#faq" },
+        { label: "Reserve", href: "/reserve" },
+      ],
+    },
+  ],
+  legal: "Veyra Orbital is a fictional company — a design study. © 2026",
+  credit: {
+    label: "Earth imagery: NASA",
+    href: "https://visibleearth.nasa.gov/",
+  },
+};

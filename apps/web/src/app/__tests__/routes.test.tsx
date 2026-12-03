@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../routes";
@@ -61,6 +61,39 @@ describe("routes", () => {
     await screen.findByRole("heading", { level: 1, name: "Reserve a seat" });
     expect(screen.queryByRole("link", { name: /Reserve a seat/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Veyra Orbital, home" })).toBeInTheDocument();
+  });
+
+  it("footer anchor links target existing section ids", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1 });
+    const footer = screen.getByRole("contentinfo");
+    const anchors = within(footer)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href") ?? "")
+      .filter((href) => href.startsWith("#"));
+    expect(anchors.length).toBeGreaterThanOrEqual(5);
+    for (const href of anchors) {
+      expect(document.getElementById(href.slice(1)), href).not.toBeNull();
+    }
+  });
+
+  it("header gains background after scroll", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1 });
+    const header = screen.getByRole("link", { name: "Veyra Orbital, home" }).closest("header");
+    expect(header).toHaveAttribute("data-scrolled", "false");
+
+    act(() => {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 200 });
+      fireEvent.scroll(window);
+    });
+    await waitFor(() => expect(header).toHaveAttribute("data-scrolled", "true"));
+
+    act(() => {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      fireEvent.scroll(window);
+    });
+    await waitFor(() => expect(header).toHaveAttribute("data-scrolled", "false"));
   });
 
   it("renders a 404 for unknown paths", async () => {

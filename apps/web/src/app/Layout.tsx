@@ -2,9 +2,15 @@ import { useEffect } from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { Button } from "../components/ui/Button";
 import { Wordmark } from "../components/ui/Wordmark";
+import { Footer } from "../features/landing/Footer";
+import { cn } from "../lib/cn";
 import { api } from "../lib/api";
 import { installAnchorNavigation } from "../lib/anchorNavigation";
 import { getSmoothScroller, useLenis, useReducedMotion } from "../lib/motion";
+import { useScrolledPast } from "../lib/useScrolledPast";
+
+/** Scroll depth (px) past which the header sets its own background. */
+const HEADER_SOLID_AFTER_PX = 24;
 
 function SkipLink() {
   return (
@@ -20,12 +26,25 @@ function SkipLink() {
 function Header() {
   // The CTA would only link to the page the visitor is already on.
   const onReserve = useLocation().pathname.startsWith("/reserve");
+  // Transparent over the hero; once content scrolls under it, a blurred space-coloured bar.
+  const scrolled = useScrolledPast(HEADER_SOLID_AFTER_PX);
   return (
-    <header className="fixed inset-x-0 top-0 z-40">
-      {/* Soft fade so the header stays legible over imagery without a hard bar. */}
+    <header
+      data-scrolled={scrolled}
+      className={cn(
+        "fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter] duration-(--duration-feedback) ease-out-quint motion-reduce:transition-none",
+        scrolled
+          ? "border-line bg-space/80 backdrop-blur-md backdrop-saturate-150"
+          : "border-transparent",
+      )}
+    >
+      {/* Soft fade so the header stays legible over the hero imagery without a hard bar. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-[160%] bg-linear-to-b from-space/85 via-space/40 to-transparent"
+        className={cn(
+          "pointer-events-none absolute inset-0 h-[160%] bg-linear-to-b from-space/85 via-space/40 to-transparent transition-opacity duration-(--duration-feedback) motion-reduce:transition-none",
+          scrolled && "opacity-0",
+        )}
       />
       <div className="container-page relative flex h-header items-center justify-between">
         <Link to="/" aria-label="Veyra Orbital, home" className="flex items-center text-ink">
@@ -63,6 +82,7 @@ export function Layout() {
       <main id="main" tabIndex={-1} className="outline-none">
         <Outlet />
       </main>
+      <Footer />
       <ScrollRestoration />
     </>
   );
