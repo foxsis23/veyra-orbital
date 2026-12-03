@@ -14,6 +14,15 @@ function isPlainPrimaryClick(event: MouseEvent): boolean {
   );
 }
 
+/** `#id` to `id`, or null when the escape sequence is malformed (decoding would throw). */
+function decodeHashId(hash: string): string | null {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return null;
+  }
+}
+
 /** The element a same-page `#id` link points at, or null for anything else. */
 function inPageTarget(event: MouseEvent): { hash: string; target: HTMLElement } | null {
   if (!(event.target instanceof Element)) return null;
@@ -21,7 +30,8 @@ function inPageTarget(event: MouseEvent): { hash: string; target: HTMLElement } 
   if (!link || (link.target && link.target !== "_self")) return null;
   const hash = link.getAttribute("href") ?? "";
   if (hash.length < 2) return null;
-  const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+  const id = decodeHashId(hash);
+  const target = id === null ? null : document.getElementById(id);
   return target ? { hash, target } : null;
 }
 

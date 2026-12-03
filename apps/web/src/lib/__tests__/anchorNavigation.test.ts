@@ -104,6 +104,24 @@ describe("installAnchorNavigation", () => {
     expect(scroller.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("leaves malformed hashes to the browser instead of throwing", () => {
+    const scroller: AnchorScroller = { scrollTo: vi.fn() };
+    uninstall = installAnchorNavigation(() => scroller);
+    link.setAttribute("href", "#%E0%A4%A");
+    // A throwing listener does not reach dispatchEvent's caller: it is reported as an error event.
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+
+    expect(click().defaultPrevented).toBe(false);
+    window.removeEventListener("error", onError);
+    expect(errors).toEqual([]);
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+  });
+
   it("stops listening once uninstalled", () => {
     const scroller: AnchorScroller = { scrollTo: vi.fn() };
     installAnchorNavigation(() => scroller)();
