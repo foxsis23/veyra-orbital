@@ -224,11 +224,12 @@ export const markerFragmentShader = /* glsl */ `
   uniform vec3 uColor;
   uniform float uOpacity;
   uniform float uPulse;
+  uniform float uCore;
   varying vec2 vUv;
 
   void main() {
     float d = length(vUv - 0.5) * 2.0;
-    float core = smoothstep(0.26, 0.16, d);
+    float core = smoothstep(0.26, 0.16, d) * uCore;
     float ringRadius = mix(0.5, 0.86, uPulse);
     float ring = smoothstep(0.07, 0.0, abs(d - ringRadius)) * (1.0 - uPulse * 0.8);
     float halo = pow(max(1.0 - d, 0.0), 3.0) * 0.35;

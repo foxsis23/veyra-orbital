@@ -39,6 +39,8 @@ interface EarthProps {
   /** Rendered inside the spinning globe frame (e.g. hotspot markers). */
   children?: ReactNode;
   segments: number;
+  /** When given, the globe's spin (radians past `initialSpin`) instead of the steady clock spin. */
+  spinRef?: RefObject<number>;
 }
 
 function prepare(texture: Texture, colour: boolean, anisotropy: number): void {
@@ -57,6 +59,7 @@ export function Earth({
   clockRef,
   children,
   segments,
+  spinRef: externalSpinRef,
 }: EarthProps) {
   // One call so the three images load in parallel; the result matches the input order.
   const [day, night, clouds] = useLoader(TextureLoader, [
@@ -121,7 +124,8 @@ export function Earth({
 
   useFrame(() => {
     const t = clockRef.current ?? 0;
-    if (spinRef.current) spinRef.current.rotation.y = config.initialSpin + t * config.spinSpeed;
+    const spin = externalSpinRef ? (externalSpinRef.current ?? 0) : t * config.spinSpeed;
+    if (spinRef.current) spinRef.current.rotation.y = config.initialSpin + spin;
     // Shared offset keeps cloud shadows under their clouds.
     const offset = (t * config.cloudDrift) % 1;
     earthMaterialRef.current.uniforms.uCloudOffset!.value = offset;

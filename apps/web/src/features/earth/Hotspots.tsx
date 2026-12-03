@@ -1,25 +1,29 @@
 import { Billboard } from "@react-three/drei";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
-import { AdditiveBlending, Color, type Group, ShaderMaterial, Vector3 } from "three";
+import { type Group, Vector3 } from "three";
 import { EARTH_RADIUS, type Hotspot, latLonToVector3 } from "./geo";
-import { glowVertexShader, markerFragmentShader } from "./shaders";
+import { createMarkerMaterial, markerPulse } from "./markers";
+import { CLICK_TOLERANCE_PX } from "./pointer";
 import { useDisposable } from "./useDisposable";
 import { useSyncedRef } from "./useSyncedRef";
 
 /** Markers float just above the cloud deck so clouds never hide them. */
 const MARKER_ALTITUDE = EARTH_RADIUS * 1.014;
 const MARKER_SIZE = 0.1;
-const PULSE_SECONDS = 2.8;
 /** Invisible hit disc, larger than the glow so markers are easy to tap. */
 const HIT_SIZE = 0.14;
-const MARKER_COLOR = new Color("#e6c992");
 
 interface HotspotsProps {
   hotspots: readonly Hotspot[];
   onHotspot?: (id: string) => void;
   clockRef: RefObject<number>;
+  /** The selected marker is drawn larger. */
+  selectedId?: string | null;
 }
+
+/** Scale of the selected marker relative to the others. */
+const SELECTED_SCALE = 1.7;
 
 /** Hide markers this close to the limb (cosine of the view angle) before they slide behind it. */
 const LIMB_CUTOFF = 0.08;
@@ -46,35 +50,22 @@ function facesCamera(event: ThreeEvent<MouseEvent | PointerEvent>): boolean {
   return facing(event.object, event.camera.position) > LIMB_CUTOFF;
 }
 
+/** Ends of drags (rotating the globe) are not clicks. */
+function isClick(event: ThreeEvent<MouseEvent>): boolean {
+  return event.delta <= CLICK_TOLERANCE_PX && facesCamera(event);
+}
+
 /** Small glowing markers at lat/lon, rendered in the spinning globe frame. */
-export function Hotspots({ hotspots, onHotspot, clockRef }: HotspotsProps) {
+export function Hotspots({ hotspots, onHotspot, clockRef, selectedId = null }: HotspotsProps) {
   const get = useThree((state) => state.get);
-  const material = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader: glowVertexShader,
-        fragmentShader: markerFragmentShader,
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-        blending: AdditiveBlending,
-        uniforms: {
-          uColor: { value: MARKER_COLOR },
-          uOpacity: { value: 1 },
-          uPulse: { value: 0 },
-        },
-      }),
-    [],
-  );
+  const material = useMemo(() => createMarkerMaterial({ depthTest: false, core: 1 }), []);
 
   useDisposable(material);
   const materialRef = useSyncedRef(material);
   const markersRef = useRef(new Map<string, Group>());
 
   useFrame(({ camera }) => {
-    // A slow breath outward every few seconds, not a blink.
-    const t = clockRef.current ?? 0;
-    materialRef.current.uniforms.uPulse!.value = (t / PULSE_SECONDS) % 1;
+    materialRef.current.uniforms.uPulse!.value = markerPulse(clockRef.current ?? 0);
     markersRef.current.forEach((marker) => {
       marker.visible = facing(marker, camera.position) > LIMB_CUTOFF;
     });
@@ -94,6 +85,7 @@ export function Hotspots({ hotspots, onHotspot, clockRef }: HotspotsProps) {
             else markersRef.current.delete(hotspot.id);
           }}
           position={latLonToVector3(hotspot.lat, hotspot.lon, MARKER_ALTITUDE)}
+          scale={hotspot.id === selectedId ? SELECTED_SCALE : 1}
         >
           <Billboard>
             <mesh material={material} scale={MARKER_SIZE} renderOrder={3}>
@@ -103,7 +95,7 @@ export function Hotspots({ hotspots, onHotspot, clockRef }: HotspotsProps) {
               <mesh
                 scale={HIT_SIZE}
                 onClick={(event: ThreeEvent<MouseEvent>) => {
-                  if (!facesCamera(event)) return;
+                  if (!isClick(event)) return;
                   event.stopPropagation();
                   onHotspot(hotspot.id);
                 }}

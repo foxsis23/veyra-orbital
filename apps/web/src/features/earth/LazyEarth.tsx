@@ -12,6 +12,7 @@ import { cn } from "../../lib/cn";
 import { canRender3D } from "../../lib/device";
 import { useReducedMotion } from "../../lib/motion";
 import { EarthPoster } from "./EarthPoster";
+import type { EarthSceneProps } from "./EarthScene";
 import type { Hotspot } from "./geo";
 import { loadEarthScene } from "./loadEarthScene";
 import type { EarthPreset } from "./presets";
@@ -25,11 +26,16 @@ const EXIT_VIEWPORT_MARGIN = "600px";
 
 const FADE = "transition-opacity duration-(--duration-base) ease-out-quint";
 
-export interface LazyEarthProps {
+export interface LazyEarthProps extends Pick<
+  EarthSceneProps,
+  "selectedId" | "stationId" | "groundTrackId" | "handleRef"
+> {
   preset: EarthPreset;
   interactive?: boolean;
   hotspots?: readonly Hotspot[];
   onHotspot?: (id: string) => void;
+  /** True once the live scene is on screen; false while (or once again) showing the poster. */
+  onLiveChange?: (live: boolean) => void;
   className?: string;
 }
 
@@ -108,8 +114,14 @@ interface StageProps extends Omit<LazyEarthProps, "className"> {
 }
 
 /** Poster underneath, canvas on top; the poster fades out once the first frame is on screen. */
-function SceneStage({ preset, active, onFail, ...sceneProps }: StageProps) {
+function SceneStage({ preset, active, onFail, onLiveChange, ...sceneProps }: StageProps) {
   const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!ready || !onLiveChange) return;
+    onLiveChange(true);
+    return () => onLiveChange(false);
+  }, [ready, onLiveChange]);
   const handleReady = useCallback(() => setReady(true), []);
   const handleContextLost = useCallback(() => onFail(new Error("WebGL context lost")), [onFail]);
 

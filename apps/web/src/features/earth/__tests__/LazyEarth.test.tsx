@@ -1,4 +1,5 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { canRender3D, loadEarthScene } = vi.hoisted(() => ({
@@ -138,5 +139,21 @@ describe("LazyEarth", () => {
     });
     expect(container.querySelector("img")).toHaveAttribute("src", "/images/earth-poster-hero.webp");
     expect(screen.queryByTestId("earth-scene")).not.toBeInTheDocument();
+  });
+
+  it("reports when the live scene is on screen and when it gives way to the poster", async () => {
+    function ReadyScene({ onReady }: { onReady?: () => void }) {
+      useEffect(() => onReady?.(), [onReady]);
+      return <div data-testid="earth-scene" />;
+    }
+    loadEarthScene.mockResolvedValue({ default: ReadyScene });
+    const onLiveChange = vi.fn();
+    const LazyEarth = await importLazyEarth();
+    render(<LazyEarth preset="explorer" interactive onLiveChange={onLiveChange} />);
+    enterViewport();
+
+    await waitFor(() => expect(onLiveChange).toHaveBeenLastCalledWith(true));
+    setNearViewport(false);
+    expect(onLiveChange).toHaveBeenLastCalledWith(false);
   });
 });

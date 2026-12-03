@@ -1,4 +1,5 @@
-import { STATION_INCLINATION_DEG, STATION_ORBIT_RADIUS } from "./geo";
+import { STATION_INCLINATION_DEG, STATION_ORBIT_RADIUS, VEYRA_SPACEPORT } from "./geo";
+import { orbitThrough } from "./orbit";
 
 export type EarthPreset = "hero" | "explorer";
 
@@ -15,6 +16,12 @@ export interface StationConfig {
   phase: number;
   /** Right ascension of the ascending node, radians (rotates the orbit about the polar axis). */
   ascendingNode: number;
+  /**
+   * "space": the orbit is fixed while the globe spins under it (the hero).
+   * "globe": the orbit turns with the globe, so its ground track stays put on
+   * the surface (the explorer, which draws that track).
+   */
+  frame: "space" | "globe";
 }
 
 export interface PresetConfig {
@@ -39,6 +46,18 @@ export interface PresetConfig {
 
 export const STATION_INCLINATION_RAD = (STATION_INCLINATION_DEG * Math.PI) / 180;
 
+/** Globe spin (radians about the polar axis) that turns longitude `lonDeg` to face +Z. */
+export function spinToFace(lonDeg: number): number {
+  return -Math.PI / 2 - (lonDeg * Math.PI) / 180;
+}
+
+/** The explorer's orbit: 51.6°, laid through Veyra Spaceport on a northbound pass. */
+export const EXPLORER_ORBIT = orbitThrough(
+  VEYRA_SPACEPORT.lat,
+  VEYRA_SPACEPORT.lon,
+  STATION_INCLINATION_RAD,
+);
+
 /*
  * Hero: the camera sits ~2900 km up, looking over the horizon, so the limb arcs
  * across the lower third. The sun is behind the limb, giving a thin sunrise
@@ -60,25 +79,34 @@ const HERO: PresetConfig = {
     periodSeconds: 200,
     phase: 1.3,
     ascendingNode: 3.1,
+    frame: "space",
   },
 };
 
-/* Explorer: the whole globe centred, sun from the upper right, terminator visible on the left. */
+/*
+ * Explorer: the whole globe centred on the Americas, so the spaceport, the
+ * track's climb out over the Atlantic and the Pacific splashdown all face the
+ * viewer. Sun from the upper left; the terminator and the lights of the
+ * eastern seaboard, Europe and West Africa sit on the right.
+ */
 const EXPLORER: PresetConfig = {
   fov: 30,
-  sunDirection: [0.82, 0.22, 0.52],
-  systemRotation: [0.18, 0, 0.12],
-  initialSpin: -0.9,
+  sunDirection: [-0.84, 0.3, 0.45],
+  systemRotation: [0.3, 0, 0.1],
+  initialSpin: spinToFace(-88),
   spinSpeed: 0.02,
   cloudDrift: 0.0008,
   drift: 0,
   atmosphere: 0.4,
   station: {
     orbitRadius: STATION_ORBIT_RADIUS + 0.04,
-    scale: 0.022,
-    periodSeconds: 60,
-    phase: 0.4,
-    ascendingNode: 0.3,
+    // Large enough to find and tap on a phone: the explorer's station is a character, not to scale.
+    scale: 0.045,
+    periodSeconds: 90,
+    // Over the Gulf of Mexico, about to fly over the spaceport.
+    phase: EXPLORER_ORBIT.angle - 0.45,
+    ascendingNode: EXPLORER_ORBIT.plane.ascendingNode,
+    frame: "globe",
   },
 };
 
@@ -100,6 +128,9 @@ export function heroPitch(fovDeg: number, limbScreenY: number): number {
   const offset = Math.atan(-limbScreenY * Math.tan(halfFov));
   return limbAngle + offset;
 }
+
+/** Explorer fit radius: globe plus atmosphere plus breathing room. */
+export const EXPLORER_FIT_RADIUS = 1.32;
 
 /**
  * Explorer camera distance so a sphere of `fitRadius` fits inside the

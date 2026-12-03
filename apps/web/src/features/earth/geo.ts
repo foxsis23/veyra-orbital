@@ -10,6 +10,12 @@ export const STATION_INCLINATION_DEG = 51.6;
 
 export const STATION_ORBIT_RADIUS = EARTH_RADIUS * (1 + STATION_ALTITUDE_KM / EARTH_RADIUS_KM);
 
+/**
+ * Veyra Spaceport (fictional), on Florida's Atlantic coast. The explorer's orbit
+ * is laid through it, so the ground track starts at the launch pad.
+ */
+export const VEYRA_SPACEPORT = { lat: 27.65, lon: -80.36 } as const;
+
 export interface Hotspot {
   id: string;
   lat: number;

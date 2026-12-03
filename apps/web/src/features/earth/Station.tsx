@@ -1,8 +1,11 @@
 import { Billboard } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import { AdditiveBlending, Color, type Group, Matrix4, ShaderMaterial, Vector3 } from "three";
 import { EARTH_RADIUS } from "./geo";
+import { hiddenBehindSphere } from "./orbit";
+import { createMarkerMaterial, markerPulse } from "./markers";
+import { CLICK_TOLERANCE_PX } from "./pointer";
 import { STATION_INCLINATION_RAD, type StationConfig } from "./presets";
 import { glowFragmentShader, glowVertexShader } from "./shaders";
 import { useDisposable } from "./useDisposable";
@@ -60,6 +63,27 @@ interface StationProps {
   config: StationConfig;
   sunDirection: Vector3;
   clockRef: RefObject<number>;
+  /** Makes the station clickable and rings it with a hotspot marker (Orbit Explorer). */
+  onSelect?: () => void;
+  /** Draws the ring larger while the station is the selected hotspot. */
+  selected?: boolean;
+}
+
+/** Ring marker around the station, world units: clear of the hull at explorer scale. */
+const RING_SIZE = 0.16;
+const RING_SELECTED_SCALE = 1.35;
+
+/** Invisible hit sphere around the station, in model units (the model is ~1 wide): easy to tap. */
+const HIT_RADIUS = 2.5;
+
+const hitWorld = new Vector3();
+
+/** A click on the station, unless it was the end of a drag or the station is behind the globe. */
+function isStationClick(event: ThreeEvent<MouseEvent | PointerEvent>): boolean {
+  if (event.delta > CLICK_TOLERANCE_PX) return false;
+  event.eventObject.getWorldPosition(hitWorld);
+  const { x, y, z } = event.camera.position;
+  return !hiddenBehindSphere(hitWorld.toArray(), [x, y, z], EARTH_RADIUS);
 }
 
 const ORBIT_NORMAL = new Vector3(0, 1, 0);
@@ -76,7 +100,17 @@ const offAxis = new Vector3();
  * ISS-style (truss across-track, modules along the velocity vector) and shows a
  * small glint while in sunlight, dimming in the Earth's shadow.
  */
-export function Station({ config, sunDirection, clockRef }: StationProps) {
+export function Station({
+  config,
+  sunDirection,
+  clockRef,
+  onSelect,
+  selected = false,
+}: StationProps) {
+  const get = useThree((state) => state.get);
+  const setCursor = (cursor: string) => {
+    get().gl.domElement.style.cursor = cursor;
+  };
   const bodyRef = useRef<Group>(null);
   const glintRef = useRef<Group>(null);
   const glintMaterial = useMemo(
@@ -96,8 +130,11 @@ export function Station({ config, sunDirection, clockRef }: StationProps) {
     [],
   );
 
-  useDisposable(glintMaterial);
+  const ringMaterial = useMemo(() => createMarkerMaterial({ depthTest: true, core: 0 }), []);
+
+  useDisposable(glintMaterial, ringMaterial);
   const glintMaterialRef = useSyncedRef(glintMaterial);
+  const ringMaterialRef = useSyncedRef(ringMaterial);
 
   useFrame(() => {
     const body = bodyRef.current;
@@ -118,6 +155,7 @@ export function Station({ config, sunDirection, clockRef }: StationProps) {
     const sunlit = along > 0 || distanceFromAxis > EARTH_RADIUS ? 1 : 0;
     const twinkle = 0.55 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9), 4);
     glintMaterialRef.current.uniforms.uOpacity!.value = sunlit * twinkle;
+    ringMaterialRef.current.uniforms.uPulse!.value = markerPulse(t);
   });
 
   return (
@@ -125,12 +163,38 @@ export function Station({ config, sunDirection, clockRef }: StationProps) {
       <group rotation-x={STATION_INCLINATION_RAD}>
         <group ref={bodyRef} scale={config.scale}>
           <StationModel />
+          {onSelect && (
+            <mesh
+              onClick={(event: ThreeEvent<MouseEvent>) => {
+                if (!isStationClick(event)) return;
+                event.stopPropagation();
+                onSelect();
+              }}
+              onPointerOver={(event: ThreeEvent<PointerEvent>) => {
+                event.stopPropagation();
+                if (isStationClick(event)) setCursor("pointer");
+              }}
+              onPointerOut={() => setCursor("")}
+            >
+              <sphereGeometry args={[HIT_RADIUS, 12, 8]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          )}
         </group>
         <group ref={glintRef}>
           <Billboard>
             <mesh material={glintMaterial} scale={config.scale * 1.6}>
               <planeGeometry args={[1, 1]} />
             </mesh>
+            {onSelect && (
+              <mesh
+                material={ringMaterial}
+                scale={RING_SIZE * (selected ? RING_SELECTED_SCALE : 1)}
+                renderOrder={3}
+              >
+                <planeGeometry args={[1, 1]} />
+              </mesh>
+            )}
           </Billboard>
         </group>
       </group>
