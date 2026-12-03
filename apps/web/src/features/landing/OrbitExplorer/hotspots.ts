@@ -63,7 +63,7 @@ export const EXPLORER_HOTSPOTS: readonly ExplorerHotspot[] = [
     kind: "Return",
     title: "Splashdown zone",
     description:
-      "You return under four parachutes to the calm Pacific off Baja California. The recovery ship is alongside within the hour.",
+      "You return under three parachutes to the calm Pacific off Baja California. The recovery ship is alongside within the hour.",
     fact: { label: "Entry to splashdown", value: "12 min" },
     location: { lat: 25.1, lon: -114.6 },
   },

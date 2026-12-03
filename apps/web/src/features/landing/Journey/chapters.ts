@@ -66,7 +66,7 @@ export const CHAPTERS: readonly Chapter[] = [
     index: "04",
     name: "Return",
     title: "Home through the dawn",
-    line: "A long amber descent through the upper air, four parachutes opening in turn, and the recovery boats already waiting.",
+    line: "A long amber descent through the upper air, three parachutes opening in turn, and the recovery boats already waiting.",
     stat: { value: "Off Baja California", label: "Splashdown" },
   },
 ];
