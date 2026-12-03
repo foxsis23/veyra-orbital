@@ -62,13 +62,13 @@ Requires Node >= 24, pnpm 10, Docker.
 docker compose up -d      # Postgres: dev on 5432, test on 5433 (veyra/veyra)
 pnpm install
 cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
+set -a; source apps/api/.env; set +a   # the API reads process.env; it does not load .env itself
 pnpm --filter @veyra/api db:migrate
 pnpm --filter @veyra/api dev     # API on :3000
 pnpm --filter @veyra/web dev     # web on :5173, /api proxied to :3000
 ```
 
-Env: API `DATABASE_URL`, `DATABASE_URL_TEST`, `CORS_ORIGIN`, `PORT`, `TRUST_PROXY_HOPS`; web `VITE_API_URL` (empty uses the dev proxy), `VITE_SITE_URL`. Only `.env.example` files are committed.
+Env: API `DATABASE_URL`, `DATABASE_URL_TEST`, `CORS_ORIGIN`, `PORT`, `TRUST_PROXY_HOPS`; web `VITE_API_URL` (empty uses the dev proxy), `VITE_SITE_URL`. Only `.env.example` files are committed. The web app needs no env file in dev.
 
 ## Tests
 
