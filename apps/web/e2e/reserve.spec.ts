@@ -18,6 +18,9 @@ async function pick(radio: Locator) {
 
 async function continueStep(page: Page) {
   await page.getByRole("button", { name: "Continue" }).click();
+  // The new step's heading must be on screen, not left behind by scroll momentum.
+  await expect(page.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 2 })).toBeFocused();
 }
 
 test("reserves two guests in an Orbit cabin from the hero call to action", async ({ page }) => {

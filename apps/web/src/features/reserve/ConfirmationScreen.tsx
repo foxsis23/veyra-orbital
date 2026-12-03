@@ -3,6 +3,7 @@ import { m } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { EASE_OUT_EXPO, useReducedMotion } from "../../lib/motion";
+import { focusAndRevealStep } from "./revealStep";
 import { formatDate, nightsBetween } from "./format";
 
 interface ConfirmationScreenProps {
@@ -42,6 +43,7 @@ const reveal = (delay: number) =>
 /** The end of the flow: the reference, front and centre, and what happens next. */
 export function ConfirmationScreen({ result, mission, email }: ConfirmationScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
   const motion = (delay: number) => (reducedMotion ? {} : reveal(delay));
   const cabinName =
@@ -51,11 +53,11 @@ export function ConfirmationScreen({ result, mission, email }: ConfirmationScree
 
   // The page changed under the visitor: land focus on the outcome.
   useEffect(() => {
-    headingRef.current?.focus();
+    focusAndRevealStep(headingRef.current, sectionRef.current);
   }, []);
 
   return (
-    <section aria-labelledby={TITLE_ID} className="flex max-w-4xl flex-col gap-xl">
+    <section ref={sectionRef} aria-labelledby={TITLE_ID} className="flex max-w-4xl flex-col gap-xl">
       <m.div {...motion(0)} className="flex flex-col gap-s">
         <p id={TITLE_ID} className="eyebrow text-ink-muted">
           Reservation received

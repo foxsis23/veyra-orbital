@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { focusAndRevealStep } from "./revealStep";
 
 interface StepHeadingProps {
   id: string;
@@ -12,15 +13,16 @@ interface StepHeadingProps {
 /** Step title. Receives focus on step change so keyboard and screen reader users land on it. */
 export function StepHeading({ id, index, title, children, autoFocus }: StepHeadingProps) {
   const ref = useRef<HTMLHeadingElement>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
   // Read once: a step's heading should only grab focus as it arrives.
   const focusOnMount = useRef(autoFocus);
 
   useEffect(() => {
-    if (focusOnMount.current) ref.current?.focus();
+    if (focusOnMount.current) focusAndRevealStep(ref.current, areaRef.current);
   }, []);
 
   return (
-    <div className="flex flex-col gap-xs">
+    <div ref={areaRef} className="flex flex-col gap-xs">
       <p className="eyebrow text-ink-faint tabular-nums">
         Step {index + 1} <span aria-hidden="true">/</span> 4
       </p>

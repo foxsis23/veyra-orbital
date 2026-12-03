@@ -1,6 +1,9 @@
 /** The bit of a smooth scroller (Lenis) that in-page navigation needs: an element or a y position. */
 export interface AnchorScroller {
-  scrollTo(target: HTMLElement | number, options: { offset: number }): void;
+  scrollTo(
+    target: HTMLElement | number,
+    options: { offset: number; immediate?: boolean; force?: boolean },
+  ): void;
 }
 
 function isPlainPrimaryClick(event: MouseEvent): boolean {
