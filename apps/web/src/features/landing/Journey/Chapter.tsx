@@ -28,7 +28,7 @@ export function ChapterText({ chapter, variant }: ChapterTextProps) {
       </p>
       <dl className="mt-m flex max-w-[26rem] flex-col gap-2xs border-t border-line pt-s md:mt-l">
         <dt className="eyebrow text-[0.6875rem] text-ink-faint">{chapter.stat.label}</dt>
-        <dd className="display-type text-step-3 text-ink tabular-nums">{chapter.stat.value}</dd>
+        <dd className="display-type-sm text-step-3 text-ink tabular-nums">{chapter.stat.value}</dd>
       </dl>
     </div>
   );

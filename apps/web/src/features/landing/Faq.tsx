@@ -29,7 +29,7 @@ function Question({ item, open, onToggle }: QuestionProps) {
           onClick={onToggle}
           className={`group flex w-full items-baseline gap-m py-s text-left transition-colors duration-(--duration-feedback) hover:text-ink md:py-m ${open ? "text-ink" : "text-ink-muted"}`}
         >
-          <span className="display-type text-step-2 leading-[1.15]">{item.question}</span>
+          <span className="display-type-sm text-step-2">{item.question}</span>
           <DisclosureIcon open={open} />
         </button>
       </h3>

@@ -43,7 +43,7 @@ function MissionOption({
       onSelect={onSelect}
     >
       <span className="eyebrow pr-8 text-ink-faint tabular-nums">{mission.code}</span>
-      <span className="mt-s font-display text-step-2 leading-heading tracking-heading text-ink">
+      <span className="mt-s display-type-sm text-step-2 text-ink">
         {formatDate(mission.departureDate)}
       </span>
       <span className="mt-2xs text-step--1 text-ink-muted">

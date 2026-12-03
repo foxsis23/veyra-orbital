@@ -28,7 +28,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3xs border-t border-line pt-s">
       <dt className="eyebrow text-ink-faint">{label}</dt>
-      <dd className="font-display text-step-2 text-ink">{children}</dd>
+      <dd className="display-type-sm text-step-2 text-ink tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -95,7 +95,7 @@ export function ConfirmationScreen({ result, mission, email }: ConfirmationScree
         <ol className="flex max-w-measure flex-col gap-s">
           {nextSteps(email).map((line, index) => (
             <li key={index} className="grid grid-cols-[2rem_1fr] gap-xs text-ink-muted">
-              <span className="font-display text-step-1 text-ink-faint tabular-nums">
+              <span className="display-type-sm text-step-1 text-ink-faint tabular-nums">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <span>{line}</span>

@@ -50,7 +50,7 @@ function TierPrice({ cabin }: { cabin: Cabin }) {
   return (
     <p className={cn("mt-m flex flex-col gap-2xs border-t border-line pt-s lg:mt-0", ROW.price)}>
       <span className="eyebrow text-[0.6875rem] text-ink-faint">{TIERS.labels.priceFrom}</span>
-      <span className="text-step-2 font-light text-ink tabular-nums">
+      <span className="display-type-sm text-step-2 text-ink tabular-nums">
         {formatPrice(cabin.priceFromUsd)}
       </span>
     </p>

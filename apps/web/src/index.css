@@ -82,11 +82,20 @@
   }
 }
 
+/* Large display (step-4 and up): Geist Light, tight tracking and leading. */
 @utility display-type {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 300;
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
+}
+
+/* Small display (step-1 to step-3: prices, stats, card titles): Geist Regular. */
+@utility display-type-sm {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 @utility eyebrow {

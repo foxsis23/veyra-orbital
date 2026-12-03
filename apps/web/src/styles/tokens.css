@@ -10,24 +10,13 @@
 
 /* ---------- Fonts (self-hosted, OFL; latin subset) ---------- */
 
-/* Bodoni Moda: variable opsz (6-96) + wght (400-900). Display only. */
+/* Geist: variable wght (100-900). Display only: light at large sizes, regular when small. */
 @font-face {
-  font-family: "Bodoni Moda";
+  font-family: "Geist";
   font-style: normal;
-  font-weight: 400 900;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/bodoni-moda-latin-opsz-normal.woff2") format("woff2-variations");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "Bodoni Moda";
-  font-style: italic;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url("/fonts/bodoni-moda-latin-opsz-italic.woff2") format("woff2-variations");
+  src: url("/fonts/geist-latin-wght-normal.woff2") format("woff2-variations");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -70,7 +59,9 @@
   --color-current: currentColor;
 
   /* ---------- Typography ---------- */
-  --font-display: "Bodoni Moda", "Bodoni 72", "Didot", "Iowan Old Style", Georgia, serif;
+  --font-display:
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial,
+    sans-serif;
   --font-sans:
     "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial,
     sans-serif;
@@ -85,11 +76,11 @@
   --text-step-5: var(--step-5);
   --text-step-6: var(--step-6);
 
-  --leading-display: 0.96;
-  --leading-heading: 1.08;
+  --leading-display: 1.02;
+  --leading-heading: 1.15;
   --leading-body: 1.6;
-  --tracking-display: -0.022em;
-  --tracking-heading: -0.012em;
+  --tracking-display: -0.028em;
+  --tracking-heading: -0.015em;
   --tracking-eyebrow: 0.2em;
   --tracking-wordmark: 0.34em;
 

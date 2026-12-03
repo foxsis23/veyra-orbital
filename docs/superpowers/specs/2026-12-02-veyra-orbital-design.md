@@ -129,7 +129,7 @@ Proposed tier names (builder's call to refine copy): *Ascent*, *Orbit*, *Zenith*
 ### 7.6 Visual direction
 
 - Palette: near-black deep space base, warm off-white text, one accent (pale sunrise gold) used sparingly; cool blue only from Earth itself.
-- Type: an elegant display serif for headlines + a neutral grotesk for UI/body, self-hosted, `font-display: swap`, subset. Large fluid type scale (`clamp`), generous whitespace, tight tracking on display.
+- Type (amended 2026-12-03: display face changed from Bodoni Moda to Geist, a sans, light at large sizes): an elegant display serif for headlines + a neutral grotesk for UI/body, self-hosted, `font-display: swap`, subset. Large fluid type scale (`clamp`), generous whitespace, tight tracking on display.
 - Motion language: long eases (e.g. expo/quint out), 600–1200ms reveals, masked line reveals for headlines, subtle parallax; no bounce. Smooth scroll via Lenis (disabled under reduced motion).
 - Imagery: AI-generated or rendered stills for cabins/views; 3D for Earth/station.
 

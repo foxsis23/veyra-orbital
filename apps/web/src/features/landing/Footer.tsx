@@ -77,7 +77,7 @@ export function Footer() {
         <div className="@container mt-3xl">
           <p
             aria-hidden="true"
-            className="font-display text-[12.7cqw] leading-[0.9] tracking-display whitespace-nowrap text-ink uppercase select-none"
+            className="font-display text-[14.4cqw] leading-[0.9] font-light tracking-display whitespace-nowrap text-ink uppercase select-none"
           >
             {FOOTER.wordmark}
           </p>

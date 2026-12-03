@@ -26,7 +26,7 @@ function ViewCard({ view }: { view: OrbitView }) {
         <div aria-hidden="true" className="absolute inset-0 ring-1 ring-line ring-inset" />
       </div>
       <figcaption className="mt-s flex flex-col gap-3xs border-t border-line pt-xs">
-        <span className="display-type text-step-2 text-ink">{view.title}</span>
+        <span className="display-type-sm text-step-2 text-ink">{view.title}</span>
         <span className="eyebrow text-[0.6875rem] text-ink-faint">{view.caption}</span>
       </figcaption>
     </figure>

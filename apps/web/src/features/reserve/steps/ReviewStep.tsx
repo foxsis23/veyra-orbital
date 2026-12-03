@@ -71,7 +71,7 @@ export function ReviewStep({
 
       <div className="flex flex-col rounded-card border border-line p-m">
         <Block title="Departure" editLabel="date" onEdit={() => onEdit(0)} disabled={disabled}>
-          <span className="font-display text-step-2">
+          <span className="display-type-sm text-step-2">
             {formatDate(mission.departureDate)} &ndash; {formatDate(mission.returnDate)}
           </span>
           <Muted>
@@ -81,7 +81,7 @@ export function ReviewStep({
           </Muted>
         </Block>
         <Block title="Cabin" editLabel="cabin" onEdit={() => onEdit(1)} disabled={disabled}>
-          <span className="font-display text-step-2">{cabin?.name ?? "Not chosen"}</span>
+          <span className="display-type-sm text-step-2">{cabin?.name ?? "Not chosen"}</span>
           {cabin && (
             <Muted>
               <span className="tabular-nums">from {formatPrice(cabin.priceFrom)}</span>

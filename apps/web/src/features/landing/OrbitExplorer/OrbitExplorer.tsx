@@ -62,7 +62,7 @@ function HotspotList({ selectedId, onToggle, buttonRefs }: HotspotListProps) {
               >
                 {numeral(index)}
               </span>
-              <span className="display-type text-step-2 transition-transform duration-(--duration-quick) ease-out-expo group-hover:translate-x-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
+              <span className="display-type-sm text-step-2 transition-transform duration-(--duration-quick) ease-out-expo group-hover:translate-x-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
                 {hotspot.title}
               </span>
               <span className="eyebrow ml-auto hidden text-ink-faint sm:inline">

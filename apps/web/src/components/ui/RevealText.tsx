@@ -32,7 +32,7 @@ interface LineTiming {
 /*
  * Hidden lines sit 140% of their own height down: clear of the mask, which is
  * 1 line + 0.24em descender room tall, plus display ascenders that overhang a
- * tight (0.96) line box. At 110% the tops of S, h and i dots peeked out.
+ * tight (1.02) line box. At 110% the tops of tall glyphs peeked out.
  */
 const lineVariants: Variants = {
   hidden: { y: "140%" },

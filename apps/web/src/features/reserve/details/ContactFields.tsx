@@ -86,7 +86,7 @@ export function ContactFields({ register, control, errors }: ContactFieldsProps)
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-s border-t border-line pt-m">
-      <legend className="float-left mb-s w-full font-display text-step-2 text-ink">
+      <legend className="float-left mb-s w-full display-type-sm text-step-2 text-ink">
         Lead contact
       </legend>
       <div className="grid gap-s sm:grid-cols-2">

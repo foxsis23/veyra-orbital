@@ -42,7 +42,7 @@ function ExperienceRow({ item, index, open, onToggle }: RowProps) {
         >
           <Numeral index={index} />
           {/* Hover only hints (title eases right, plus turns); it never opens the row. */}
-          <span className="display-type text-step-3 transition-transform duration-(--duration-quick) ease-out-expo group-hover:translate-x-2 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
+          <span className="display-type-sm text-step-3 transition-transform duration-(--duration-quick) ease-out-expo group-hover:translate-x-2 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
             {item.title}
           </span>
           <DisclosureIcon open={open} />

@@ -21,13 +21,13 @@ export function HotspotCard({ hotspot, index, closeLabel, onClose }: HotspotCard
         <span aria-hidden="true" className="h-px w-6 bg-line-strong" />
         <span>{hotspot.kind}</span>
       </p>
-      <h3 id={titleId} className="display-type mt-s text-step-3 text-ink">
+      <h3 id={titleId} className="display-type-sm mt-s text-step-3 text-ink">
         {hotspot.title}
       </h3>
       <p className="mt-xs text-step-0 leading-body text-ink-muted">{hotspot.description}</p>
       <dl className="mt-s flex items-baseline justify-between gap-s border-t border-line pt-s">
         <dt className="eyebrow text-ink-faint">{hotspot.fact.label}</dt>
-        <dd className="display-type text-step-2 text-ink tabular-nums">{hotspot.fact.value}</dd>
+        <dd className="display-type-sm text-step-2 text-ink tabular-nums">{hotspot.fact.value}</dd>
       </dl>
       <button
         type="button"

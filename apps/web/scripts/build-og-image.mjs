@@ -27,11 +27,11 @@ async function dataUrl(relativePath, mime) {
 async function cardHtml() {
   const [poster, display, sans] = await Promise.all([
     dataUrl("images/earth-poster-hero.webp", "image/webp"),
-    dataUrl("fonts/bodoni-moda-latin-opsz-normal.woff2", "font/woff2"),
+    dataUrl("fonts/geist-latin-wght-normal.woff2", "font/woff2"),
     dataUrl("fonts/hanken-grotesk-latin-wght-normal.woff2", "font/woff2"),
   ]);
   return `<!doctype html><html><head><style>
-    @font-face { font-family: "Bodoni Moda"; src: url(${display}) format("woff2"); font-weight: 400 900; }
+    @font-face { font-family: "Geist"; src: url(${display}) format("woff2"); font-weight: 100 900; }
     @font-face { font-family: "Hanken Grotesk"; src: url(${sans}) format("woff2"); font-weight: 100 900; }
     * { margin: 0; box-sizing: border-box; }
     body { width: ${WIDTH}px; height: ${HEIGHT}px; background: #07080b; color: #ece7de; overflow: hidden;
@@ -43,8 +43,8 @@ async function cardHtml() {
     .mark { display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 500;
       letter-spacing: 0.32em; text-transform: uppercase; }
     .mark svg { width: 30px; height: 30px; }
-    h1 { margin-top: 18px; font-family: "Bodoni Moda", serif; font-weight: 400; font-size: 76px;
-      line-height: 1.02; letter-spacing: -0.015em; }
+    h1 { margin-top: 18px; font-family: "Geist", sans-serif; font-weight: 300; font-size: 72px;
+      line-height: 1.04; letter-spacing: -0.03em; }
     .eyebrow { margin-top: 48px; display: flex; align-items: center; gap: 14px; font-size: 17px;
       letter-spacing: 0.22em; text-transform: uppercase; color: #a8a299; }
     .eyebrow span { width: 40px; height: 1px; background: #a88d5c; }

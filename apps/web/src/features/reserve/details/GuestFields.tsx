@@ -64,7 +64,7 @@ export function GuestFields({ index, register, errors, dob }: GuestFieldsProps) 
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-s border-t border-line pt-m">
-      <legend className="float-left mb-s w-full font-display text-step-2 text-ink">
+      <legend className="float-left mb-s w-full display-type-sm text-step-2 text-ink">
         Guest {index + 1}
         {index === 0 && (
           <span className="ml-xs align-middle font-sans text-step--1 text-ink-faint">

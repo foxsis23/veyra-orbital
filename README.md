@@ -106,7 +106,7 @@ Neon, Render and Vercel, step by step: [docs/DEPLOY.md](docs/DEPLOY.md). `render
 ## Credits
 
 - Earth imagery: NASA (Blue Marble Next Generation, Black Marble, Blue Marble clouds), public domain. Sources and processing: [apps/web/public/textures/CREDITS.md](apps/web/public/textures/CREDITS.md). NASA does not endorse this project.
-- Fonts: Bodoni Moda and Hanken Grotesk, SIL Open Font License (texts in `apps/web/public/fonts/`).
+- Fonts: Geist (display) and Hanken Grotesk (body/UI), SIL Open Font License (texts in `apps/web/public/fonts/`).
 
 ## License
 

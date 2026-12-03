@@ -42,9 +42,7 @@ function CabinOption({
     >
       <span className="flex flex-col gap-s pr-8 sm:flex-row sm:items-end sm:justify-between sm:gap-l">
         <span className="flex flex-col gap-2xs">
-          <span className="font-display text-step-3 leading-heading tracking-heading text-ink">
-            {cabin.name}
-          </span>
+          <span className="display-type-sm text-step-3 text-ink">{cabin.name}</span>
           <span className="max-w-[34ch] text-step--1 text-ink-muted">
             {CABIN_NOTES[cabin.slug]}
           </span>
