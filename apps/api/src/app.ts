@@ -7,6 +7,7 @@ import { fail, ok } from "./http/envelope.js";
 import { DEFAULT_TRUST_PROXY_HOPS } from "./config.js";
 import { installErrorHandling } from "./http/errors.js";
 import { registerMissionRoutes } from "./missions/missions.routes.js";
+import { DEFAULT_READ_RATE_LIMIT } from "./http/rate-limits.js";
 import {
   DEFAULT_RESERVATION_RATE_LIMIT,
   reservationRoutes,
@@ -18,6 +19,8 @@ export interface AppDeps {
   logger?: FastifyServerOptions["logger"];
   /** Max POST /api/reservations per IP per minute (default 5). */
   reservationRateLimit?: number;
+  /** Max GET /api/missions and /api/health per IP per minute (default 120). */
+  readRateLimit?: number;
   /** Reverse proxies in front of the API whose X-Forwarded-For entries are trusted (default 1). */
   trustProxyHops?: number;
 }
@@ -42,17 +45,22 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
   void app.register(rateLimit, { global: false });
 
-  app.get("/api/health", async (_req, reply) => {
-    try {
-      await deps.pool.query("SELECT 1");
-      return ok({ db: "ok" });
-    } catch (err) {
-      app.log.error({ err }, "health check: database unavailable");
-      return reply.status(503).send(fail("DB_UNAVAILABLE", "Database unavailable"));
-    }
-  });
+  const readLimit = deps.readRateLimit ?? DEFAULT_READ_RATE_LIMIT;
+  const readRateConfig = { rateLimit: { max: readLimit, timeWindow: "1 minute" } };
 
-  registerMissionRoutes(app, deps.pool);
+  // Plugin scope so the route-level rate limit config is picked up after @fastify/rate-limit loads.
+  void app.register(async (scope) => {
+    scope.get("/api/health", { config: readRateConfig }, async (_req, reply) => {
+      try {
+        await deps.pool.query("SELECT 1");
+        return ok({ db: "ok" });
+      } catch (err) {
+        app.log.error({ err }, "health check: database unavailable");
+        return reply.status(503).send(fail("DB_UNAVAILABLE", "Database unavailable"));
+      }
+    });
+    registerMissionRoutes(scope, deps.pool, readRateConfig);
+  });
   void app.register(reservationRoutes, {
     pool: deps.pool,
     rateLimit: deps.reservationRateLimit ?? DEFAULT_RESERVATION_RATE_LIMIT,
