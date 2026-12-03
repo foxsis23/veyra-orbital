@@ -58,6 +58,15 @@ const MAX_FRAME_DELTA = 0.1;
 
 const NO_HOTSPOTS: readonly Hotspot[] = [];
 
+/**
+ * Marks the interactive canvas wrapper (the element OrbitControls connects to).
+ * OrbitControls writes an inline `touch-action: none` on every connect(), which
+ * would trap the page's scroll under a finger; a stylesheet `!important` rule
+ * (index.css) beats any inline value, so `pan-y` survives reconnects: vertical
+ * swipes scroll the page, horizontal ones turn the globe.
+ */
+export const INTERACTIVE_CANVAS_CLASS = "earth-canvas-interactive";
+
 interface CameraRigProps {
   preset: EarthPreset;
   config: PresetConfig;
@@ -247,6 +256,7 @@ export default function EarthScene({
       gl={{ antialias: true, powerPreference: "high-performance", alpha: true }}
       camera={{ fov: PRESETS[preset].fov, near: 0.01, far: 20 }}
       onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
+      className={interactive ? INTERACTIVE_CANVAS_CLASS : undefined}
       style={{ pointerEvents: interactive ? "auto" : "none" }}
     >
       <ContextLossWatcher onContextLost={onContextLost} />

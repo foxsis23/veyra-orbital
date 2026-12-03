@@ -120,14 +120,6 @@ export function ExplorerControls({
     [camera, clockRef],
   );
 
-  // OrbitControls sets `touch-action: none`, which would trap the page's scroll
-  // under a finger. `pan-y` hands vertical swipes back to the browser (it then
-  // cancels the pointer) and keeps horizontal swipes for turning the globe.
-  useEffect(() => {
-    const element = controlsRef.current?.domElement;
-    if (element) element.style.touchAction = "pan-y";
-  });
-
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, MAX_DELTA);
     const t = now();

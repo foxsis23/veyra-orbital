@@ -156,6 +156,11 @@
     }
   }
 
+  /* Beats OrbitControls' inline `touch-action: none` (see EarthScene). */
+  .earth-canvas-interactive {
+    touch-action: pan-y !important;
+  }
+
   /* The Earth render sits on black: keep the globe and its thin atmosphere, drop the square. */
   .journey-earth {
     mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 39.8%);
