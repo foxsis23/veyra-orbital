@@ -32,7 +32,13 @@ async function main(): Promise<void> {
   }
 
   const pool = createPool(databaseUrl);
-  const app = buildApp({ pool, corsOrigins, trustProxyHops, logger: { level: "info" } });
+  const app = buildApp({
+    pool,
+    corsOrigins,
+    trustProxyHops,
+    logClientIp: process.env.LOG_CLIENT_IP === "1",
+    logger: { level: "info" },
+  });
 
   let closing = false;
   const shutdown = async (signal: string): Promise<void> => {

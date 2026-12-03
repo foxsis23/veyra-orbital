@@ -21,6 +21,8 @@ export interface AppDeps {
   reservationRateLimit?: number;
   /** Max GET /api/missions and /api/health per IP per minute (default 120). */
   readRateLimit?: number;
+  /** Log req.ip and raw X-Forwarded-For on each reservation, to verify TRUST_PROXY_HOPS. */
+  logClientIp?: boolean;
   /** Reverse proxies in front of the API whose X-Forwarded-For entries are trusted (default 1). */
   trustProxyHops?: number;
 }
@@ -64,6 +66,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   void app.register(reservationRoutes, {
     pool: deps.pool,
     rateLimit: deps.reservationRateLimit ?? DEFAULT_RESERVATION_RATE_LIMIT,
+    logClientIp: deps.logClientIp ?? false,
   });
   return app;
 }

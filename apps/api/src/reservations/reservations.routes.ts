@@ -55,17 +55,22 @@ function readIdempotencyKey(req: FastifyRequest): string {
 export interface ReservationRouteOptions {
   pool: Pool;
   rateLimit: number;
+  /** Log req.ip and raw X-Forwarded-For (LOG_CLIENT_IP=1), to verify TRUST_PROXY_HOPS. */
+  logClientIp?: boolean;
 }
 
 /** Must be registered as a plugin (after @fastify/rate-limit) so route-level limits apply. */
 export async function reservationRoutes(
   app: FastifyInstance,
-  { pool, rateLimit }: ReservationRouteOptions,
+  { pool, rateLimit, logClientIp = false }: ReservationRouteOptions,
 ): Promise<void> {
   app.post(
     "/api/reservations",
     { config: { rateLimit: { max: rateLimit, timeWindow: "1 minute" } } },
     async (req, reply) => {
+      if (logClientIp) {
+        req.log.info({ ip: req.ip, xForwardedFor: req.headers["x-forwarded-for"] }, "client ip");
+      }
       const idempotencyKey = readIdempotencyKey(req);
 
       const base = reservationInputSchema.safeParse(req.body);
