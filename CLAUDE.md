@@ -23,7 +23,7 @@ Launch website for a commercial orbital flight: Vite + React web (`@veyra/web`),
 - Responsive 375-1920px, no horizontal scroll at 375px.
 - `prefers-reduced-motion: reduce`: no Lenis, no pinned scrub, no WebGL (poster image), fades only.
 - Perf: Lighthouse mobile Perf >= 85, A11y >= 95; DPR cap 1.5 on mobile.
-- Env: API `DATABASE_URL`, `CORS_ORIGIN`, `PORT`; web `VITE_API_URL`. Only `.env.example` is committed; never handle real secrets.
+- Env: API `DATABASE_URL`, `CORS_ORIGIN`, `PORT`, `TRUST_PROXY_HOPS`, `LOG_CLIENT_IP` (temporary, logs client IPs); web `VITE_API_URL`, `VITE_SITE_URL`. Only `.env.example` is committed; never handle real secrets.
 - Palette tokens: `--color-space`, `--color-ink`, `--color-sunrise` (sparingly); Earth blue only from imagery.
 - Conventional commits, small and frequent. No AI co-author or attribution in commits.
 - Append notable Claude mistakes and fixes to `docs/ai-log.md` per task.
