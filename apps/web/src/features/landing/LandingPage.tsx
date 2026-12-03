@@ -1,5 +1,6 @@
 import { Hero } from "./Hero";
 import { Journey } from "./Journey/Journey";
+import { OrbitExplorer } from "./OrbitExplorer/OrbitExplorer";
 import { Station } from "./Station/Station";
 
 /**
@@ -12,6 +13,7 @@ export function LandingPage() {
       <Hero />
       <Journey />
       <Station />
+      <OrbitExplorer />
     </>
   );
 }
