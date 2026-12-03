@@ -8,8 +8,18 @@ const types = {
     oid === DATE_OID ? (value: string) => value : pg.types.getTypeParser(oid, format as "text"),
 };
 
+/** Fail fast instead of hanging: waiting for a connection, and any single statement. */
+export const POOL_CONNECTION_TIMEOUT_MS = 5_000;
+export const POOL_QUERY_TIMEOUT_MS = 10_000;
+
 export function createPool(url: string): pg.Pool {
-  const pool = new pg.Pool({ connectionString: url, types });
+  const pool = new pg.Pool({
+    connectionString: url,
+    types,
+    connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
+    statement_timeout: POOL_QUERY_TIMEOUT_MS,
+    query_timeout: POOL_QUERY_TIMEOUT_MS,
+  });
   pool.on("error", (err) => {
     console.error("Unexpected idle Postgres client error:", err.message);
   });
