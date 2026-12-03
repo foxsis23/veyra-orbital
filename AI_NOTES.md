@@ -6,7 +6,7 @@
 - I set direction, picked between options, approved the spec and plan, set the commit rules, and handle accounts and deploy. Claude wrote all application code, tests, copy and docs through reviewed subagents.
 - Every task has a review round and most had fix rounds. The mistakes Claude made, including its own orchestration mistakes, are logged per task in [`docs/ai-log.md`](docs/ai-log.md) and summarised below.
 
-Artifacts: [spec](docs/superpowers/specs/2026-12-02-veyra-orbital-design.md), [plan](docs/superpowers/plans/2026-12-02-veyra-orbital.md), [CLAUDE.md](CLAUDE.md), [ai-log](docs/ai-log.md), [deploy guide](docs/DEPLOY.md). The history is 60 commits of small conventional commits.
+Artifacts: [spec](docs/superpowers/specs/2026-12-02-veyra-orbital-design.md), [plan](docs/superpowers/plans/2026-12-02-veyra-orbital.md), [CLAUDE.md](CLAUDE.md), [ai-log](docs/ai-log.md), [deploy guide](docs/DEPLOY.md). The history is a run of small conventional commits (see `git log`).
 
 ## 1. How Claude was used
 
@@ -53,7 +53,7 @@ Claude Code adds a `Co-Authored-By` trailer by default. I asked for it to go, an
 
 - A project rule in [CLAUDE.md](CLAUDE.md), which every subagent loads: "Conventional commits, small and frequent. No AI co-author or attribution in commits."
 - The same instruction was kept in Claude's persistent memory, so it applies in new sessions.
-- Check at the end: `git log --format=%B | grep -ci "co-authored\|claude"` returns 0 across all 60 commits.
+- Check at the end: `git log --format=%B | grep -ci "co-authored\|claude"` returns 0 across the whole history.
 
 ### (c) CLAUDE.md (excerpt)
 
@@ -73,7 +73,7 @@ This is the standing context every subagent loads. The full file is [CLAUDE.md](
 
 ### (d) Implementer dispatch prompt (abridged), Task 5: reservation endpoint
 
-Reconstructed from [the task brief](.superpowers/sdd/2026-12-02-veyra-orbital/task-5-brief.md) plus the controller's rulings. Real dispatches were longer.
+Reconstructed from the Task 5 brief in [the plan](docs/superpowers/plans/2026-12-02-veyra-orbital.md) plus the controller's rulings. Real dispatches were longer.
 
 ```md
 You are implementing Task 5: Create reservation endpoint (apps/api). Work in TDD order.
