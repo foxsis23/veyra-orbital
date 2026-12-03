@@ -19,6 +19,7 @@ import { SummaryDisclosure, SummaryPanel } from "./Summary";
 import { useMissions } from "./useMissions";
 import { useReservationFlow } from "./useReservationFlow";
 import { useSubmitReservation } from "./useSubmitReservation";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
 
 const stepMotion = {
   initial: { opacity: 0, y: 14 },
@@ -116,6 +117,7 @@ export function ReservePage() {
     // The cabin is gone: refresh availability so the cabin step shows the truth.
     onSoldOut: missions.retry,
   });
+  useDocumentTitle(state.status === "success" ? "Reservation received" : "Reserve a seat");
 
   if (state.status === "success" && state.result) {
     return (
