@@ -44,7 +44,7 @@ const lineVariants: Variants = {
 
 /**
  * Masked line-by-line headline reveal. Each line slides up from behind its own
- * clipping mask. The full text is exposed to assistive tech exactly once (a
+ * clipping mask (CSS for `mount`, Motion for `inView`). The full text is exposed to assistive tech exactly once (a
  * visually hidden copy); the animated lines are aria-hidden. Under reduced
  * motion it renders the plain text with no animation.
  * Uses `m` components: the app provides features via <LazyMotion> (see App).
@@ -71,12 +71,39 @@ export function RevealText({
   }
 
   const split = lines && lines.length > 0 ? lines : [text];
+
+  // Above the fold the reveal runs in CSS (`reveal-line` in index.css): it starts
+  // on first render instead of waiting for Motion's lazily loaded features, so
+  // the headline is not held back from its first paint (LCP).
+  if (trigger === "mount") {
+    return (
+      <Tag id={id} className={className}>
+        <span className="sr-only">{text}</span>
+        <span aria-hidden="true" className="block">
+          {split.map((line, index) => (
+            <span
+              key={`${index}-${line}`}
+              className="-mb-[0.24em] block overflow-hidden pb-[0.24em]"
+            >
+              <span
+                className="reveal-line block"
+                style={{
+                  animationDelay: `${delay + index * stagger}s`,
+                  animationDuration: `${duration}s`,
+                }}
+              >
+                {line}
+              </span>
+            </span>
+          ))}
+        </span>
+      </Tag>
+    );
+  }
+
   // The observer sits on the unclipped wrapper: the lines themselves start
   // translated outside their masks, so an observer on them would never fire.
-  const play =
-    trigger === "mount"
-      ? { animate: "visible" }
-      : { whileInView: "visible", viewport: { once: true, amount: 0.5 } };
+  const play = { whileInView: "visible", viewport: { once: true, amount: 0.5 } };
 
   return (
     <Tag id={id} className={className}>

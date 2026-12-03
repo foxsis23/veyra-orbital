@@ -129,6 +129,16 @@
     animation: hero-glow 2200ms var(--ease-out-quint) 500ms both;
   }
 
+  /* Hero copy: fade + 14px rise; each element sets its own animation-delay. */
+  .hero-rise {
+    animation: hero-rise var(--duration-base) var(--ease-out-quint) both;
+  }
+
+  /* Mount-triggered headline lines slide up from behind their masks (RevealText). */
+  .reveal-line {
+    animation: reveal-line var(--duration-reveal) var(--ease-out-expo) both;
+  }
+
   /* A slow pulse travelling down the scroll cue. */
   .hero-scroll-line {
     animation: hero-scroll-line 2400ms var(--ease-in-out-quart) 2s infinite both;
@@ -177,6 +187,19 @@
   }
   30% {
     transform: translateX(5px);
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes reveal-line {
+  from {
+    transform: translateY(140%);
   }
 }
 
