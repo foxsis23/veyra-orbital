@@ -78,3 +78,9 @@ Running log of prompts, Claude mistakes, and fixes, appended after each task.
 ## Test stabilisation
 
 - My routes test awaited the lazy `/reserve` page inside Testing Library's 1 s `findBy` window. In a fresh test worker the first dynamic import transforms the whole reserve graph (motion, react-hook-form), which overran that window whenever other files were loading in parallel. The test now warms the module once in `beforeAll`. I also settle Motion animations instantly in the test setup, because the step exit transition depended on `requestAnimationFrame` frames that stall under load.
+
+## Task 14
+
+- My first explorer pass kept the station at its task 10 scale (0.022). In the first screenshots it was a few pixels of white over cloud, which you couldn't find, let alone tap, even though it was one of the four hotspots. The explorer station is now drawn at twice that size and ringed with the same pulsing marker as the surface hotspots. It also has a larger invisible hit sphere that ignores clicks while the station is behind the globe.
+- I first placed the ground-track marker 35° along the track. That put it on the terminator, so selecting it flew the camera into the night side. I also gave the station an initial phase that put it on top of that marker on the poster. The marker now sits ~20° past the pad, the station starts over the Gulf, and a unit test asserts that both appear on the poster's visible face.
+- I overlaid the selected card on the bottom-left of the canvas, where it covered a third of the globe at 1440. It now sits under the list in the side column, which reserves its height so the vertically centred column doesn't jump. A pick made on the globe scrolls the card into view on small screens.
