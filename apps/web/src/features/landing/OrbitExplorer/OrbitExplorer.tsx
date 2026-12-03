@@ -1,12 +1,11 @@
 import { AnimatePresence, m } from "motion/react";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
-import { FadeIn } from "../../../components/ui/FadeIn";
-import { RevealText } from "../../../components/ui/RevealText";
 import { cn } from "../../../lib/cn";
 import { DURATION, EASE_OUT_QUINT, useReducedMotion } from "../../../lib/motion";
 import { useMediaQuery } from "../../../lib/useMediaQuery";
 import type { ExplorerHandle } from "../../earth/ExplorerControls";
 import { LazyEarth } from "../../earth/LazyEarth";
+import { SectionIntro } from "../SectionIntro";
 import { HotspotCard } from "./HotspotCard";
 import {
   EXPLORER,
@@ -27,27 +26,6 @@ const INSTRUCTIONS_ID = "explorer-instructions";
 
 function isHotspotId(id: string): id is ExplorerHotspotId {
   return EXPLORER_HOTSPOTS.some((hotspot) => hotspot.id === id);
-}
-
-function Header() {
-  return (
-    <header className="grid gap-m md:grid-cols-12 md:items-end md:gap-x-m">
-      <div className="md:col-span-8">
-        <h2 id={TITLE_ID} className="eyebrow flex items-center gap-xs text-ink-muted">
-          <span aria-hidden="true" className="h-px w-8 bg-sunrise-dim" />
-          {EXPLORER.label}
-        </h2>
-        <RevealText
-          text={EXPLORER.headline.text}
-          lines={EXPLORER.headline.lines}
-          className="display-type mt-s text-step-5 text-ink"
-        />
-      </div>
-      <FadeIn className="md:col-span-4 md:pb-[0.4em]">
-        <p className="max-w-[24rem] text-step-0 leading-body text-ink-muted">{EXPLORER.intro}</p>
-      </FadeIn>
-    </header>
-  );
 }
 
 interface HotspotListProps {
@@ -190,7 +168,12 @@ export function OrbitExplorer() {
       onKeyDown={onSectionKeyDown}
     >
       <div className="container-page">
-        <Header />
+        <SectionIntro
+          titleId={TITLE_ID}
+          title={EXPLORER.label}
+          headline={EXPLORER.headline}
+          intro={EXPLORER.intro}
+        />
         <div className="mt-2xl grid gap-l lg:mt-3xl lg:grid-cols-12 lg:items-center lg:gap-x-m">
           <div className="relative lg:col-span-8">
             <div className="relative aspect-square w-full lg:aspect-auto lg:h-[min(80vh,56rem)]">

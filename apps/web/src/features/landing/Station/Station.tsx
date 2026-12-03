@@ -4,6 +4,7 @@ import { STATION, type Cabin, type CabinWindow } from "../content";
 import { CabinCard } from "./CabinCard";
 import { ExperienceList } from "./ExperienceList";
 import { ViewsStrip } from "./ViewsStrip";
+import { SectionIntro } from "../SectionIntro";
 
 function cabinByWindow(window: CabinWindow): Cabin {
   const cabin = STATION.cabins.find((item) => item.window === window);
@@ -35,27 +36,6 @@ function CabinGrid() {
   );
 }
 
-function StationHeader() {
-  return (
-    <header className="grid gap-m md:grid-cols-12 md:items-end md:gap-x-m">
-      <div className="md:col-span-8">
-        <h2 id="station-title" className="eyebrow flex items-center gap-xs text-ink-muted">
-          <span aria-hidden="true" className="h-px w-8 bg-sunrise-dim" />
-          {STATION.title}
-        </h2>
-        <RevealText
-          text={STATION.headline.text}
-          lines={STATION.headline.lines}
-          className="display-type mt-s text-step-5 text-ink"
-        />
-      </div>
-      <FadeIn className="md:col-span-4 md:pb-[0.4em]">
-        <p className="max-w-[24rem] text-step-0 leading-body text-ink-muted">{STATION.intro}</p>
-      </FadeIn>
-    </header>
-  );
-}
-
 function Experiences() {
   const { experiences } = STATION;
   return (
@@ -84,7 +64,12 @@ export function Station() {
   return (
     <section id="station" aria-labelledby="station-title" className="py-section">
       <div className="container-page">
-        <StationHeader />
+        <SectionIntro
+          titleId="station-title"
+          title={STATION.title}
+          headline={STATION.headline}
+          intro={STATION.intro}
+        />
         <div className="mt-2xl md:mt-3xl">
           <CabinGrid />
         </div>

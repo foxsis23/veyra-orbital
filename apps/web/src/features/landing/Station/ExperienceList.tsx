@@ -1,11 +1,14 @@
-import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
-import { DURATION, EASE_OUT_QUINT, useReducedMotion } from "../../../lib/motion";
+import {
+  DisclosureIcon,
+  DisclosurePanel,
+  type DisclosureIds,
+} from "../../../components/ui/Disclosure";
 import { STATION, type Experience } from "../content";
 
 const { experiences } = STATION;
 
-function rowIds(item: Experience) {
+function rowIds(item: Experience): DisclosureIds {
   return { button: `experience-${item.id}`, panel: `experience-${item.id}-panel` };
 }
 
@@ -17,60 +20,14 @@ function Numeral({ index }: { index: number }) {
   );
 }
 
-/** Plus that turns into a minus: the vertical bar folds away when open; a quarter turn on hover. */
-function ToggleIcon({ open }: { open: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="relative ml-auto block size-4 shrink-0 self-center transition-transform duration-(--duration-quick) ease-out-expo group-hover:rotate-90 group-aria-expanded:group-hover:rotate-0 motion-reduce:transition-none"
-    >
-      <span className="absolute inset-x-0 top-1/2 h-px bg-current" />
-      <span
-        className={`absolute inset-y-0 left-1/2 w-px bg-current transition-transform duration-(--duration-feedback) ease-out-quint ${open ? "scale-y-0" : "scale-y-100"}`}
-      />
-    </span>
-  );
-}
-
-function Description({ item, still }: { item: Experience; still: boolean }) {
-  const ids = rowIds(item);
-  const body = (
-    <p className="max-w-[32rem] pb-m pl-[calc(2rem+var(--spacing-xs))] text-step-0 leading-body text-ink-muted md:pl-[calc(3rem+var(--spacing-xs))]">
-      {item.description}
-    </p>
-  );
-  if (still) {
-    return (
-      <div id={ids.panel} role="region" aria-labelledby={ids.button}>
-        {body}
-      </div>
-    );
-  }
-  return (
-    <m.div
-      id={ids.panel}
-      role="region"
-      aria-labelledby={ids.button}
-      className="overflow-hidden"
-      initial={{ height: 0, opacity: 0 }}
-      animate={{ height: "auto", opacity: 1 }}
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ duration: DURATION.quick, ease: EASE_OUT_QUINT }}
-    >
-      {body}
-    </m.div>
-  );
-}
-
 interface RowProps {
   item: Experience;
   index: number;
   open: boolean;
-  still: boolean;
   onToggle: () => void;
 }
 
-function ExperienceRow({ item, index, open, still, onToggle }: RowProps) {
+function ExperienceRow({ item, index, open, onToggle }: RowProps) {
   const ids = rowIds(item);
   return (
     <li className="border-t border-line last:border-b">
@@ -88,16 +45,14 @@ function ExperienceRow({ item, index, open, still, onToggle }: RowProps) {
           <span className="display-type text-step-3 transition-transform duration-(--duration-quick) ease-out-expo group-hover:translate-x-2 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
             {item.title}
           </span>
-          <ToggleIcon open={open} />
+          <DisclosureIcon open={open} />
         </button>
       </h4>
-      {still ? (
-        open && <Description item={item} still />
-      ) : (
-        <AnimatePresence initial={false}>
-          {open && <Description key="panel" item={item} still={false} />}
-        </AnimatePresence>
-      )}
+      <DisclosurePanel ids={ids} open={open}>
+        <p className="max-w-[32rem] pb-m pl-[calc(2rem+var(--spacing-xs))] text-step-0 leading-body text-ink-muted md:pl-[calc(3rem+var(--spacing-xs))]">
+          {item.description}
+        </p>
+      </DisclosurePanel>
     </li>
   );
 }
@@ -109,7 +64,6 @@ function ExperienceRow({ item, index, open, still, onToggle }: RowProps) {
  */
 export function ExperienceList() {
   const [openId, setOpenId] = useState<string | null>(null);
-  const reducedMotion = useReducedMotion();
 
   return (
     <ol aria-label={experiences.label}>
@@ -119,7 +73,6 @@ export function ExperienceList() {
           item={item}
           index={index}
           open={openId === item.id}
-          still={reducedMotion}
           onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
         />
       ))}
