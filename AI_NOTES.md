@@ -14,7 +14,7 @@ Tooling: Claude Code with the superpowers skills (brainstorming, writing-plans, 
 
 Pipeline:
 
-1. **Brainstorm.** Claude asked clarifying questions with options and trade-offs: the centrepiece (A: rotatable 3D Earth, B, C) and the architecture (1: Vite SPA plus separate Fastify API monorepo, 2, 3). I answered "A" and "1".
+1. **Brainstorm.** Claude asked clarifying questions with options and trade-offs: the centrepiece (A: rotatable 3D Earth, B, C) and the architecture (1: Vite SPA plus separate Fastify API monorepo, 2, 3). I picked A and 1.
 2. **Spec.** Written to [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-02-veyra-orbital-design.md) and approved by me. It is the binding reference (CLAUDE.md says so).
 3. **Builder-check.** A fresh subagent read the spec cold, as an implementer would, and listed six ambiguities: tier vs cabin naming, seats vs cabins, Journey in 2D or 3D, cut order if time runs out, who writes what, and what happens when the demo seed runs out. All six were resolved in the spec before planning.
 4. **Plan.** [17 tasks](docs/superpowers/plans/2026-12-02-veyra-orbital.md), each with TDD steps, a Global Constraints block and a Review Focus list of named risks.
@@ -35,25 +35,22 @@ Parts written by Claude: all of them (monorepo, shared Zod schemas, Fastify API 
 
 ## 2. Key prompts
 
-### (a) Kickoff and direction
+My own chat messages were short one-line instructions, so they are described here rather than quoted. The substantive prompts, the ones that actually drove the build, were the brief, the standing context in CLAUDE.md, and the dispatch and review prompts the controller session wrote for subagents.
 
-Kickoff: I pasted the NexaPay brief and asked Claude to run it spec-driven (brainstorm, written spec, plan, subagent execution), with me approving each gate.
+### (a) Kickoff
 
-My direction during brainstorming and execution, paraphrased:
+I pasted the NexaPay brief (a launch site plus a reservation flow, a deployed demo, and this file) and asked Claude to run it spec-driven: brainstorm, then a written spec, then a plan, then subagent execution, with me approving each gate. Claude turned the brief into the brainstorming questions and then the spec.
 
-- Centrepiece: option A, a rotatable 3D Earth with the station.
-- Architecture: option 1, a Vite SPA plus a separate Fastify API in a pnpm monorepo.
-- Split of work: Claude writes everything; I approve the spec and plan and own accounts and deploy.
-- No AI co-author or attribution in commits.
-- Execution: one subagent per task with independent review.
+### (b) Direction decisions
 
-### (b) No AI co-author in commits
+Paraphrased; each was a one-line answer to a question Claude asked.
 
-Claude Code adds a `Co-Authored-By` trailer by default. I asked for it to go, and the rule was written down instead of left to the conversation:
-
-- A project rule in [CLAUDE.md](CLAUDE.md), which every subagent loads: "Conventional commits, small and frequent. No AI co-author or attribution in commits."
-- The same instruction was kept in Claude's persistent memory, so it applies in new sessions.
-- Check at the end: `git log --format=%B | grep -ci "co-authored\|claude"` returns 0 across the whole history.
+- Centrepiece: option A, a rotatable 3D Earth.
+- Architecture: option 1, a Vite SPA plus a separate Fastify API in one pnpm monorepo.
+- Split of work: Claude writes everything; I approve the gates and own accounts and deploy (see section 4).
+- Commits: no AI co-author or attribution. Claude Code adds a `Co-Authored-By` trailer by default, so the rule was written into [CLAUDE.md](CLAUDE.md), which every subagent loads, and into Claude's persistent memory. Check: `git log --format=%B | grep -ci "co-authored\|claude"` returns 0 across the whole history.
+- Execution: run the plan with subagents, one fresh implementer and one fresh reviewer per task.
+- Late design call: the display face changed from Bodoni Moda to Geist (see section 4).
 
 ### (c) CLAUDE.md (excerpt)
 
@@ -101,7 +98,7 @@ Rules
 
 Two of the dispatch rulings turned out to be wrong in review (the proxy trust one, and the concurrency test that "proved" the lock). See section 3.
 
-### (e) Review prompt pattern: named risks
+### (e) Review prompt pattern: named risks (abridged)
 
 Reviewers were not asked "is this good". Each got the diff range, the spec section, and the plan's Review Focus list for that task, phrased as things to try to break:
 
@@ -117,6 +114,24 @@ Report CRITICAL / HIGH / MEDIUM with file:line and a failing case for each. No p
 ```
 
 Asking for a failing case per finding is what made reviews catch real bugs, not taste.
+
+### (f) Deploy verification loop
+
+Two checks against the live deployment found bugs that no local test could. The prompts below are reconstructed patterns (abridged, not verbatim); what mattered is that each named the evidence to collect before any fix:
+
+```md
+LOG_CLIENT_IP is on for this deploy. Make one reservation attempt from my browser, then read the
+Render log line for it: request.ip and the raw X-Forwarded-For chain. Is request.ip my public IP?
+If not, count the proxies in the chain and set TRUST_PROXY_HOPS to match. Do not guess the depth.
+```
+
+```md
+Run the Playwright e2e suite against the production URL (web on Vercel, API on Render), not the
+local preview. For any failure, find the root cause before changing code; a test stub that behaves
+differently from the browser counts as a possible cause.
+```
+
+The first showed `request.ip` was an internal Render proxy, so the hop count went from 1 to 3. The second failed only in production and traced back to a layout shift (both in section 3).
 
 ## 3. Where Claude got it wrong
 
@@ -136,13 +151,15 @@ Condensed from [`docs/ai-log.md`](docs/ai-log.md), which has the full per-task e
 | First "views from orbit" cameras were mirrored (east sign flipped) and the limb geometry was inverted, so the sunrise view faced the night side. | First contact sheet of renders | Fixed, and checked the projection numerically with three before re-rendering |
 | Station art was flat clip-art next to the photoreal Earth, and Claude had rated it "consistent" in its own review. | Controller screenshot review | Re-rendered from our own R3F scene |
 | Lighthouse mobile Performance was 47 to 73 because the scene, Lenis and ScrollTrigger loaded eagerly. | Lighthouse | Deferred them to idle, moved the hero reveal to CSS, kept a poster hero on phones: a steady 93 |
+| `TRUST_PROXY_HOPS=1` (Claude's default for "one proxy in front") was wrong on Render. Every visitor would have shared one 5/min rate-limit bucket. | Live `LOG_CLIENT_IP` log line after deploy: `request.ip` was an internal `10.x` proxy, the chain was client, Cloudflare, Render balancer | Set to `3` in `render.yaml` after reading the real chain |
+| The explorer e2e failed only against production. Claude's first hypothesis (an idle gate opening late) was wrong. Real cause: the pinned Journey's GSAP pin spacer is injected after a lazy import and pushed `#explorer` ~2160px down after an early anchor jump. | Running the e2e suite against the live site | The pinned section reserves its full scroll length up front, so nothing below it moves |
 | Smaller ones: the confirmation copy promised an email the system never sends; the honeypot field `website` could be autofilled by password managers; Lenis `anchors: true` ignored Cmd-click and never moved focus; a restored sessionStorage step could strand the user with Back disabled. | Review | Copy rewritten, field renamed, accessible anchor handler, step clamped and Back always allowed |
 
 Patterns worth noting: tests written by the same model that wrote the code were often vacuous until a mutation check (remove the guarded line, expect a failure) was required. Visual bugs were invisible to tests and were found only in screenshots.
 
 ## 4. What I did
 
-Being plain about it: I did not write application code. I asked for it that way ("you do everything, I only approve and set up deploy"), and the repository reflects that.
+Being plain about it: I did not write application code. I asked for it that way (Claude writes everything; I approve and own deploy), and the repository reflects that.
 
 - Chose the spec-driven process and the subagent execution model.
 - Chose the centrepiece (3D Earth) and the architecture (Vite SPA plus Fastify monorepo) from Claude's options.
@@ -151,6 +168,7 @@ Being plain about it: I did not write application code. I asked for it that way 
 - Stopped an agent mid-task once and told it to continue.
 - Own accounts and infrastructure: Neon, Render, Vercel, environment variables, and the screen recording.
 - Own the final decision on every trade-off Claude flagged for me, for example the poster-only hero on phones.
+- Made the late typography call: after seeing the site live I judged the editorial Didone (Bodoni Moda) wrong for the brand. Claude produced a six-font comparison and I picked Geist. Claude then retuned weights, tracking, leading and the footer wordmark for it.
 
 The controller session wrote the spec and plan, rulings and screenshot reviews. Implementers wrote all code and tests.
 
@@ -160,5 +178,5 @@ The controller session wrote the spec and plan, rulings and screenshot reviews. 
 - Phones get a poster image for the hero rather than the live globe. This is a deliberate performance trade-off, easy to revert (`posterOnPhones` in `Hero.tsx`).
 - The Journey orbit still (`journey-orbit.webp`) is older than the current explorer view; recapture needs the GPU capture harness.
 - The Playwright e2e suite is not in CI (it needs Postgres and a browser). CI runs lint, typecheck, unit and integration tests, and the web build.
-- Lower-severity review findings were deferred on purpose and are listed per task, for example a confirmation screen that is lost on refresh, an idempotent replay that ignores a changed body, and a name-only test-database guard. `TRUST_PROXY_HOPS` must be checked against Render's actual proxy depth at deploy.
+- Lower-severity review findings were deferred on purpose and are listed per task, for example a confirmation screen that is lost on refresh, an idempotent replay that ignores a changed body, and a name-only test-database guard. `TRUST_PROXY_HOPS` was checked against Render's real proxy chain after deploy (3 hops); `LOG_CLIENT_IP` should be switched off once no longer needed.
 - The Lighthouse numbers are local `vite preview` runs, not the deployed site. They should be re-measured after deploy.
