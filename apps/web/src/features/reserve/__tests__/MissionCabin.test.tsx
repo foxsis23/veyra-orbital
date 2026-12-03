@@ -62,7 +62,7 @@ describe("Reserve flow: mission and cabin", () => {
     renderAt();
     expect(screen.getByRole("status", { name: /loading departures/i })).toBeInTheDocument();
 
-    await act(async () => reject(new ApiError(0, "NETWORK", "We couldn't reach mission control.")));
+    await act(async () => reject(new ApiError(500, "INTERNAL", "We couldn't reach mission control.")));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/couldn't reach mission control/i);
 
@@ -185,7 +185,7 @@ describe("Reserve flow: mission and cabin", () => {
     state = flowReducer(state, { type: "goTo", step: 1 });
     state = flowReducer(state, { type: "selectCabin", cabin: MISSION_OPEN.cabins[1]! });
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, state }));
-    getMissions.mockRejectedValueOnce(new ApiError(0, "NETWORK", "offline"));
+    getMissions.mockRejectedValueOnce(new ApiError(500, "INTERNAL", "offline"));
 
     renderAt();
     const alert = await screen.findByRole("alert");
