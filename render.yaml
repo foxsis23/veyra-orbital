@@ -10,8 +10,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      # Render chain verified via LOG_CLIENT_IP: client -> Cloudflare -> Render LB -> app
+      # (XFF "client, 172.68.x.x, 10.x.x.x" + 10.x socket), so trust 3 hops.
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "3"
       # Verification aid only: set LOG_CLIENT_IP=1 (see docs/DEPLOY.md), then remove it again.
       # - key: LOG_CLIENT_IP
       #   value: "1"

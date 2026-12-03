@@ -101,3 +101,7 @@ Running log of prompts, Claude mistakes, and fixes, appended after each task.
 ## Final review
 
 - The whole-branch review caught what per-task reviews missed: a direct visit to `/reserve` against a cold Render free-tier API (30 to 60 s wake) hit the 15 s client timeout and showed the error card, so departures now retry with backoff for about 75 s behind a calm "Connecting to mission control" line; the confirmation screen promised a "twelve-week" training schedule while the landing page says six weeks; and AI_NOTES linked to a git-ignored task brief, a dead link on GitHub, so it now points at the plan.
+
+## Deploy verification
+
+- `TRUST_PROXY_HOPS=1` (Claude's default for "one proxy in front") was wrong on Render: the live `client ip` log showed `ip` = an internal `10.x` Render proxy and `X-Forwarded-For: <client>, 172.68.x.x (Cloudflare), 10.x.x.x`. Every visitor would have shared one 5/min reservation bucket. Fixed to `3` in `render.yaml` after checking the real chain; the `LOG_CLIENT_IP` verification aid added in the final review is what caught it.

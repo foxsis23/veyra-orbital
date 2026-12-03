@@ -21,7 +21,7 @@ Migrations (and the seed missions) are applied automatically on every API start.
 4. When prompted for env vars, set:
    - `DATABASE_URL` = the Neon direct (non-pooler) string from step 1.
    - `CORS_ORIGIN` = `https://placeholder.invalid` for now (replaced in step 4).
-   - `NODE_VERSION=24` and `TRUST_PROXY_HOPS=1` are already set by the blueprint.
+   - `NODE_VERSION=24` and `TRUST_PROXY_HOPS=3` are already set by the blueprint (3 = Cloudflare + Render load balancer + internal proxy, verified on the live service; see below).
 5. Click **Apply** / **Deploy**. Wait until the service shows **Live** (first build takes a few minutes).
 6. Copy the service URL, e.g. `https://veyra-api.onrender.com` (no trailing slash). Check it:
    ```
@@ -69,6 +69,8 @@ The per-IP rate limit is only correct if `TRUST_PROXY_HOPS` matches the number o
 3. In the Render logs find the `client ip` line. Compare `ip` with your real public IP (for example `curl ifconfig.me`). `xForwardedFor` shows the raw header.
 4. If `ip` is not your IP, adjust `TRUST_PROXY_HOPS` (raise it if `ip` is a proxy address, lower it if it is spoofable) and repeat.
 5. Remove `LOG_CLIENT_IP` again. It logs client IPs, so it must not stay on.
+
+Verified result on Render (Dec 2026): with `TRUST_PROXY_HOPS=1` the log showed `ip: 10.28.190.31` (an internal Render proxy) and `xForwardedFor: "<client>, 172.68.x.x, 10.28.190.31"`, i.e. every visitor would share one rate-limit bucket. `3` resolves to the real client address.
 
 ## Notes
 
