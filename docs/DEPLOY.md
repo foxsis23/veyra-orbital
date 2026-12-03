@@ -38,7 +38,7 @@ Migrations (and the seed missions) are applied automatically on every API start.
    - **Build Command**: `pnpm build` (default)
    - **Output Directory**: `dist` (default)
    - **Install Command** (override): `cd ../.. && pnpm install --frozen-lockfile`
-   - **Node.js Version** (Settings -> General, after import): 22.x or 24.x.
+   - **Node.js Version** (Settings -> General, after import): 24.x (the repo requires Node >= 24).
 3. Environment Variables: `VITE_API_URL` = the Render URL from step 2 (no trailing slash), for Production (and Preview if you want).
 4. Click **Deploy**. Copy the production URL, e.g. `https://veyra-orbital.vercel.app`.
    `apps/web/vercel.json` already rewrites all paths to `index.html` for client-side routing.
