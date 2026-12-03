@@ -67,7 +67,7 @@ Then open the Vercel URL: the missions should load and a reservation should go t
 - **Redeploy web**: push to the branch, or Vercel -> project -> **Deployments** -> **...** -> **Redeploy**. Changing an env var requires a redeploy.
 - **CI**: GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests (Postgres 16 service) and the web build on every push and pull request.
 
-## Paste back to Claude
+## Record these
 
 - Vercel production URL
 - Render API URL
