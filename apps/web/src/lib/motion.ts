@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { whenIdleAfterLoad } from "./afterLoadIdle";
 import type { AnchorScroller } from "./anchorNavigation";
 
 /* JS mirrors of the motion tokens in src/styles/tokens.css. Keep in sync. */
@@ -48,6 +49,15 @@ function lenisEasing(t: number): number {
 /** The running Lenis instance, if any (one per page, owned by useLenis). */
 let activeScroller: AnchorScroller | null = null;
 
+/** Phones and tablets: the primary input is a finger, with no hover. */
+function isTouchFirst(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(hover: none) and (pointer: coarse)").matches
+  );
+}
+
 /** Smooth scroller for in-page navigation; null under reduced motion or before Lenis loads. */
 export function getSmoothScroller(): AnchorScroller | null {
   return activeScroller;
@@ -56,48 +66,55 @@ export function getSmoothScroller(): AnchorScroller | null {
 /**
  * Smooth scrolling via Lenis, driven by GSAP's ticker so ScrollTrigger and Lenis
  * share one clock. Pass `false` (e.g. under reduced motion) to keep native scroll.
- * Lenis and GSAP are imported on demand so they stay out of the initial chunk.
+ * Lenis and GSAP are imported on demand, after load and on idle, so they stay
+ * out of the initial chunk and off the critical path. Touch-first devices keep
+ * native scroll: Lenis only smooths wheel input, so there it would cost a
+ * download and a ScrollTrigger setup for nothing.
  */
 export function useLenis(enabled: boolean): void {
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || isTouchFirst()) return;
 
     let disposed = false;
     let teardown: (() => void) | undefined;
 
-    Promise.all([import("lenis"), import("gsap"), import("gsap/ScrollTrigger")])
-      .then(([{ default: Lenis }, { gsap }, { ScrollTrigger }]) => {
-        if (disposed) return;
-        // Registering is idempotent.
-        gsap.registerPlugin(ScrollTrigger);
+    const loadLenis = () =>
+      Promise.all([import("lenis"), import("gsap"), import("gsap/ScrollTrigger")])
+        .then(([{ default: Lenis }, { gsap }, { ScrollTrigger }]) => {
+          if (disposed) return;
+          // Registering is idempotent.
+          gsap.registerPlugin(ScrollTrigger);
 
-        const lenis = new Lenis({
-          duration: DURATION.slow,
-          easing: lenisEasing,
-          smoothWheel: true,
+          const lenis = new Lenis({
+            duration: DURATION.slow,
+            easing: lenisEasing,
+            smoothWheel: true,
+          });
+          activeScroller = lenis;
+          const offScroll = lenis.on("scroll", () => ScrollTrigger.update());
+          const tick = (time: number) => lenis.raf(time * 1000);
+          gsap.ticker.add(tick);
+          gsap.ticker.lagSmoothing(0);
+
+          teardown = () => {
+            if (activeScroller === lenis) activeScroller = null;
+            gsap.ticker.remove(tick);
+            // Restore GSAP's default lag smoothing for native-scroll mode.
+            gsap.ticker.lagSmoothing(500, 33);
+            offScroll();
+            lenis.destroy();
+          };
+        })
+        .catch((error: unknown) => {
+          // Smooth scroll is an enhancement: fall back to native scroll.
+          console.warn("Smooth scroll unavailable, using native scroll.", error);
         });
-        activeScroller = lenis;
-        const offScroll = lenis.on("scroll", () => ScrollTrigger.update());
-        const tick = (time: number) => lenis.raf(time * 1000);
-        gsap.ticker.add(tick);
-        gsap.ticker.lagSmoothing(0);
 
-        teardown = () => {
-          if (activeScroller === lenis) activeScroller = null;
-          gsap.ticker.remove(tick);
-          // Restore GSAP's default lag smoothing for native-scroll mode.
-          gsap.ticker.lagSmoothing(500, 33);
-          offScroll();
-          lenis.destroy();
-        };
-      })
-      .catch((error: unknown) => {
-        // Smooth scroll is an enhancement: fall back to native scroll.
-        console.warn("Smooth scroll unavailable, using native scroll.", error);
-      });
+    const cancelLoad = whenIdleAfterLoad(() => void loadLenis());
 
     return () => {
       disposed = true;
+      cancelLoad();
       teardown?.();
     };
   }, [enabled]);
