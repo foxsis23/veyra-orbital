@@ -155,7 +155,9 @@ export function JourneyPinned({ onUnavailable }: JourneyPinnedProps) {
       aria-labelledby="journey-title"
       data-layout="pinned"
       // Full-bleed stage: land flush with the top, under the transparent header.
-      className="relative scroll-mt-[calc(var(--spacing-header)*-1)]"
+      // min-h reserves the stage plus the pin's +300% scroll length (journeyTimeline
+      // SCROLL_LENGTH) before GSAP loads, so the pin spacer does not shift later sections.
+      className="relative min-h-[calc(max(100svh,34rem)+300vh)] scroll-mt-[calc(var(--spacing-header)*-1)]"
     >
       <div
         ref={stageRef}

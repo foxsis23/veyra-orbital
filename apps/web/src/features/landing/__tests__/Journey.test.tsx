@@ -98,6 +98,12 @@ describe("Journey", () => {
     expect(screen.getByRole("navigation", { name: JOURNEY.railLabel })).toBeInTheDocument();
   });
 
+  it("reserves the pin's scroll length before the timeline loads, so later sections do not shift", () => {
+    render(<Journey />);
+
+    expect(journeySection().className).toContain("+300vh");
+  });
+
   it("does not create ScrollTrigger under reduced motion", async () => {
     stubMedia({ reduce: true, desktop: true });
     render(<Journey />);
