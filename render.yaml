@@ -5,13 +5,16 @@ services:
     plan: free
     region: frankfurt
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @veyra/api build
-    startCommand: pnpm --filter @veyra/api start
+    startCommand: cd apps/api && node dist/migrate.js && exec node dist/server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: "24"
       - key: TRUST_PROXY_HOPS
         value: "1"
+      # Verification aid only: set LOG_CLIENT_IP=1 (see docs/DEPLOY.md), then remove it again.
+      # - key: LOG_CLIENT_IP
+      #   value: "1"
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGIN
