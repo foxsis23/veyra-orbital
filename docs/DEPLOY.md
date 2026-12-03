@@ -60,6 +60,16 @@ curl $API/api/missions      # {"success":true,"data":[ ...missions... ]}
 
 Then open the Vercel URL: the missions should load and a reservation should go through. If the site shows an API error, check the browser console: a CORS error means `CORS_ORIGIN` does not exactly match the site origin; a failed/blocked request to the wrong host means `VITE_API_URL` was missing at build time (Vite inlines it; redeploy Vercel after changing it).
 
+### Verify TRUST_PROXY_HOPS (once, after the first deploy)
+
+The per-IP rate limit is only correct if `TRUST_PROXY_HOPS` matches the number of proxies in front of the API.
+
+1. Render -> `veyra-api` -> **Environment**: add `LOG_CLIENT_IP=1` and save (Render redeploys).
+2. Submit one reservation from the site.
+3. In the Render logs find the `client ip` line. Compare `ip` with your real public IP (for example `curl ifconfig.me`). `xForwardedFor` shows the raw header.
+4. If `ip` is not your IP, adjust `TRUST_PROXY_HOPS` (raise it if `ip` is a proxy address, lower it if it is spoofable) and repeat.
+5. Remove `LOG_CLIENT_IP` again. It logs client IPs, so it must not stay on.
+
 ## Notes
 
 - **Cold start**: the Render free plan sleeps after ~15 minutes idle. The first request after that takes roughly 30-60 seconds. Open `/api/health` first before a demo.
