@@ -19,7 +19,7 @@ function nextSteps(email: string | undefined): string[] {
     email
       ? `Our concierge will contact you at ${email} within two working days. Keep your reference to hand.`
       : "Our concierge will contact you within two working days. Keep your reference to hand.",
-    "Together you'll arrange medical screening and plan the twelve-week training schedule.",
+    "Together you'll arrange medical screening and plan the six-week training schedule.",
     "Nothing is charged until your flight surgeon clears you for launch.",
   ];
 }
