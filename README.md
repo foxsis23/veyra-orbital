@@ -78,7 +78,7 @@ pnpm test                        # unit + API integration, all workspaces
 pnpm --filter @veyra/web e2e     # Playwright against a production build
 ```
 
-- Unit and integration (measured): shared 22, API 47, web 212 = **281 tests, all passing**. API integration tests run against the `db_test` database on port 5433, so `docker compose up -d` first. The migration test refuses to run unless the database name ends in `_test`.
+- Unit and integration (measured): shared 22, API 52, web 216 = **290 tests, all passing**. API integration tests run against the `db_test` database on port 5433, so `docker compose up -d` first. The migration test refuses to run unless the database name ends in `_test`.
 - E2E: 4 Playwright tests (reserve flow, sold-out mission, `?tier=` preselect, explorer touch behaviour). Needs `docker compose up -d` (it creates and migrates a `veyra_e2e` database on :5432) and Playwright's Chromium (`pnpm --filter @veyra/web exec playwright install chromium`). It builds and serves the web app and API itself. Not run in CI.
 - CI (`.github/workflows/ci.yml`): lint, typecheck, tests with a Postgres service, web build.
 
