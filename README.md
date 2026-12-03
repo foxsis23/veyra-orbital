@@ -2,7 +2,7 @@
 
 Launch website and reservation flow for a fictional commercial orbital flight: a cinematic landing page with a rotatable 3D Earth, and a server-validated reservation flow backed by Postgres.
 
-**Live:** TBD — see [docs/DEPLOY.md](docs/DEPLOY.md)
+**Live:** https://veyra-orbital-blue.vercel.app · API: https://veyra-api-gqbp.onrender.com/api/health (free tier: the first request after ~15 min idle wakes the API, up to ~50 s; the reserve page waits and retries)
 
 ![VEYRA ORBITAL](apps/web/public/og-image.jpg)
 
