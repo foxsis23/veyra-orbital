@@ -2,12 +2,21 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { canRender3D, loadEarthScene } = vi.hoisted(() => ({
+const { canRender3D, loadEarthScene, idleGate } = vi.hoisted(() => ({
   canRender3D: vi.fn<() => boolean>(),
   loadEarthScene: vi.fn(),
+  /** Load+idle gate: opens immediately unless a test holds it shut. */
+  idleGate: { held: false, pending: [] as Array<() => void> },
 }));
 
 vi.mock("../../../lib/device", () => ({ canRender3D }));
+vi.mock("../../../lib/afterLoadIdle", () => ({
+  whenIdleAfterLoad: (callback: () => void) => {
+    if (idleGate.held) idleGate.pending.push(callback);
+    else callback();
+    return () => {};
+  },
+}));
 vi.mock("../loadEarthScene", () => ({ loadEarthScene }));
 
 /** Fresh module per test: React.lazy caches the resolved scene module. */
@@ -55,6 +64,8 @@ function FakeScene() {
 
 beforeEach(() => {
   observerCallbacks = [];
+  idleGate.held = false;
+  idleGate.pending = [];
   vi.stubGlobal("IntersectionObserver", ObserverStub);
   stubReducedMotion(false);
   canRender3D.mockReturnValue(true);
@@ -101,6 +112,35 @@ describe("LazyEarth", () => {
     const LazyEarth = await importLazyEarth();
     render(<LazyEarth preset="hero" />);
     expect(loadEarthScene).not.toHaveBeenCalled();
+  });
+
+  it("waits for page load and an idle main thread before probing or importing the scene", async () => {
+    const LazyEarth = await importLazyEarth();
+    idleGate.held = true;
+    render(<LazyEarth preset="hero" />);
+    enterViewport();
+    expect(canRender3D).not.toHaveBeenCalled();
+    expect(loadEarthScene).not.toHaveBeenCalled();
+
+    act(() => idleGate.pending.forEach((open) => open()));
+    enterViewport();
+    expect(await screen.findByTestId("earth-scene")).toBeInTheDocument();
+    expect(canRender3D).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the poster on phones when asked to", async () => {
+    const LazyEarth = await importLazyEarth();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("pointer: coarse"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<LazyEarth preset="hero" posterOnPhones />);
+    enterViewport();
+
+    expect(loadEarthScene).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("earth-scene")).not.toBeInTheDocument();
   });
 
   it("imports and mounts the scene on a capable device near the viewport", async () => {

@@ -1,8 +1,8 @@
-import { m } from "motion/react";
 import type { ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { RevealText } from "../../components/ui/RevealText";
-import { DURATION, EASE_OUT_QUINT, useReducedMotion } from "../../lib/motion";
+import { cn } from "../../lib/cn";
+import { useReducedMotion } from "../../lib/motion";
 import { LazyEarth } from "../earth/LazyEarth";
 import { HERO } from "./content";
 
@@ -27,28 +27,25 @@ const HEADLINE = { duration: 0.85, stagger: 0.1 } as const;
 export const HERO_HEADLINE_END_S =
   CUE.headline + (HERO.headline.lines.length - 1) * HEADLINE.stagger + HEADLINE.duration;
 
-/** Pixels each element rises as it fades in. Small: the motion should be felt, not seen. */
-const RISE_PX = 14;
-
 interface RiseProps {
   delay: number;
   className?: string;
   children: ReactNode;
 }
 
-/** Fade + short rise on mount. Under reduced motion: present immediately, no transform. */
+/**
+ * Fade + short rise on mount (`hero-rise` in index.css). CSS, not Motion: it
+ * runs from the first render, so the hero copy (the LCP candidate) is never
+ * held back by the lazily loaded animation features. Under reduced motion:
+ * present immediately, no transform.
+ */
 function Rise({ delay, className, children }: RiseProps) {
   const reducedMotion = useReducedMotion();
   if (reducedMotion) return <div className={className}>{children}</div>;
   return (
-    <m.div
-      className={className}
-      initial={{ opacity: 0, y: RISE_PX }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: DURATION.base, ease: EASE_OUT_QUINT, delay }}
-    >
+    <div className={cn("hero-rise", className)} style={{ animationDelay: `${delay}s` }}>
       {children}
-    </m.div>
+    </div>
   );
 }
 
@@ -58,7 +55,12 @@ function HeroBackdrop() {
     <div aria-hidden="true" className="absolute inset-0 -z-10">
       {/* Poster and canvas share this one absolutely positioned layer: no layout shift on swap. */}
       {/* Taller than the hero on narrow screens: pushes the limb below the stacked copy. */}
-      <LazyEarth preset="hero" className="absolute inset-x-0 top-0 h-[116%] md:h-full" />
+      {/* Phones keep the poster (a frame of this same scene): the live globe is saved for the explorer. */}
+      <LazyEarth
+        preset="hero"
+        posterOnPhones
+        className="absolute inset-x-0 top-0 h-[116%] md:h-full"
+      />
       <div className="hero-glow absolute inset-0" />
       {/* Top scrim: keeps the copy AA where the limb climbs high on narrow screens. */}
       <div className="absolute inset-x-0 top-0 h-[70%] bg-linear-to-b from-space/70 via-space/35 to-transparent" />

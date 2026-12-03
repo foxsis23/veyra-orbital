@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { cn } from "../../lib/cn";
+import { whenIdleAfterLoad } from "../../lib/afterLoadIdle";
 import { canRender3D } from "../../lib/device";
 import { useReducedMotion } from "../../lib/motion";
 import { EarthPoster } from "./EarthPoster";
@@ -24,6 +25,13 @@ const NEAR_VIEWPORT_MARGIN = "200px";
 /** Unmount (back to the poster) only once well clear of the viewport: 400px of hysteresis. */
 const EXIT_VIEWPORT_MARGIN = "600px";
 
+/** Touch-first and narrow: a phone, not a tablet or a touch laptop. */
+const PHONE_QUERY = "(max-width: 767px) and (hover: none) and (pointer: coarse)";
+
+function isPhone(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches;
+}
+
 const FADE = "transition-opacity duration-(--duration-base) ease-out-quint";
 
 export interface LazyEarthProps extends Pick<
@@ -34,6 +42,11 @@ export interface LazyEarthProps extends Pick<
   interactive?: boolean;
   hotspots?: readonly Hotspot[];
   onHotspot?: (id: string) => void;
+  /**
+   * Keep the poster on phones (touch-first, narrow): for a purely decorative
+   * scene the live render is not worth its main-thread cost there.
+   */
+  posterOnPhones?: boolean;
   /** True once the live scene is on screen; false while (or once again) showing the poster. */
   onLiveChange?: (live: boolean) => void;
   className?: string;
@@ -148,17 +161,27 @@ function SceneStage({ preset, active, onFail, onLiveChange, ...sceneProps }: Sta
 }
 
 /**
- * Earth for the hero and the Orbit Explorer. Paints the poster immediately; on
- * a capable device (no reduced motion, WebGL2, enough cores, no Save-Data) it
+ * Earth for the hero and the Orbit Explorer. Paints the poster immediately; once
+ * the page has loaded and gone idle, on a capable device (no reduced motion, WebGL2, enough cores, no Save-Data) it
  * imports the R3F scene once the element is within 200px of the viewport and
  * crossfades to it, and unmounts it again (freeing the WebGL context) once the
  * element is well out of view. Any failure (chunk, textures, lost context) reverts to the
  * poster. Offscreen or in a hidden tab the scene renders on demand only.
  */
-export function LazyEarth({ preset, className, ...sceneProps }: LazyEarthProps) {
+export function LazyEarth({
+  preset,
+  className,
+  posterOnPhones = false,
+  ...sceneProps
+}: LazyEarthProps) {
   const reducedMotion = useReducedMotion();
-  // Runs once: canRender3D probes WebGL2 by creating (and releasing) a context.
-  const [capable] = useState(canRender3D);
+  // Decided once, after load and on idle: the poster owns first paint, and the
+  // WebGL2 probe (it creates and releases a context) stays off the critical path.
+  const [capable, setCapable] = useState(false);
+  useEffect(() => {
+    if (reducedMotion) return;
+    return whenIdleAfterLoad(() => setCapable(!(posterOnPhones && isPhone()) && canRender3D()));
+  }, [reducedMotion, posterOnPhones]);
   const [failed, setFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
